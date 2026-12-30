@@ -1,4 +1,5 @@
 import { updateLampColor } from "../../utils/door/door-lamp";
+import { loadTexture } from "../../utils/general/texture-cache";
 
 AFRAME.registerComponent("door-variants", {
   schema: {
@@ -6,19 +7,18 @@ AFRAME.registerComponent("door-variants", {
   },
 
   init() {
-    const loader = new THREE.TextureLoader();
     this.textures = {
       normal: {
-        door: loader.load("/materials/corridor/Door_Normal.jpg"),
-        frame: loader.load("/materials/corridor/Frame_Normal.jpg"),
+        door: loadTexture("/materials/corridor/Door_Normal.jpg", { flipY: false }),
+        frame: loadTexture("/materials/corridor/Frame_Normal.jpg", { flipY: false }),
       },
       decayed: {
-        door: loader.load("/materials/corridor/Door_Normal.jpg"),
-        frame: loader.load("/materials/corridor/Frame_Normal.jpg"),
+        door: loadTexture("/materials/corridor/Door_Normal.jpg", { flipY: false }),
+        frame: loadTexture("/materials/corridor/Frame_Normal.jpg", { flipY: false }),
       },
       frosted: {
-        door: loader.load("/materials/corridor/Door_Frosted.jpg"),
-        frame: loader.load("/materials/corridor/Frame_Frosted.jpg"),
+        door: loadTexture("/materials/corridor/Door_Frosted.jpg", { stage: "maze", flipY: false }),
+        frame: loadTexture("/materials/corridor/Frame_Frosted.jpg", { stage: "maze", flipY: false }),
       },
     };
 
@@ -47,7 +47,7 @@ AFRAME.registerComponent("door-variants", {
       mesh.material = mesh.material.clone();
       mesh.userData.materialCloned = true;
     }
+    if (!mesh.material.map) mesh.material.needsUpdate = true;
     mesh.material.map = texture;
-    mesh.material.needsUpdate = true;
   },
 });

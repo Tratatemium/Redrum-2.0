@@ -24,8 +24,10 @@ function updateTexture(mesh, textures, state) {
         mesh.material = mesh.material.clone();
         mesh.userData.materialCloned = true;
       }
+      // Only the first texture changes the shader. Later swaps keep the ones
+      // that room-manager compiled ahead of time.
+      if (!mesh.material.map) mesh.material.needsUpdate = true;
       mesh.material.map = texture;
-      mesh.material.needsUpdate = true;
     }
   });
 }

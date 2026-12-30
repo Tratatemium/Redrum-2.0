@@ -1,14 +1,15 @@
+import { loadTexture } from "../../utils/general/texture-cache";
+
 AFRAME.registerComponent("redrum", {
   schema: {
     variant: { type: "string", default: "normal" },
   },
 
   init() {
-    const loader = new THREE.TextureLoader();
     this.textures = {
-      normal: loader.load("/materials/corridor/Redrum_Normal.png"),
-      decayed: loader.load("/materials/corridor/Redrum_Decayed.png"),
-      frosted: loader.load("/materials/corridor/Redrum_Frosted.png"),
+      normal: loadTexture("/materials/corridor/Redrum_Normal.png"),
+      decayed: loadTexture("/materials/corridor/Redrum_Decayed.png", { stage: "room-1" }),
+      frosted: loadTexture("/materials/corridor/Redrum_Frosted.png", { stage: "maze" }),
     };
 
     this.el.addEventListener("loaded", () => {
@@ -29,12 +30,12 @@ AFRAME.registerComponent("redrum", {
       mesh.material = mesh.material.clone();
       mesh.userData.materialCloned = true;
     }
+    if (!mesh.material.emissiveMap) mesh.material.needsUpdate = true;
     mesh.material.map = texture;
     mesh.material.emissiveMap = texture;
     mesh.material.emissive.set(0x5c221a);
     mesh.material.emissiveIntensity = 4;
     mesh.material.transparent = true;
     mesh.material.alphaTest = 0.1;
-    mesh.material.needsUpdate = true;
   },
 });

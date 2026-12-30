@@ -49,7 +49,7 @@ Then open the address Vite prints, usually <http://localhost:5173>.
 | `pnpm build` | Build for production into `dist/` |
 | `pnpm preview` | Serve the production build locally |
 
-The 3D models and audio make this a large project: a production build is about 130 MB.
+A production build is about 35 MB. The original models in `assets-src/` add about 110 MB to the repository but are not shipped. After changing one, run `pnpm install` and `pnpm optimize` in `tools/` to rebuild the files the game uses.
 
 To play in a headset, serve the game over HTTPS. Browsers only allow WebXR on secure pages, and `localhost` only counts as secure on the computer running the server.
 
@@ -68,6 +68,8 @@ src/
   components/       A-Frame components, grouped by area
   utils/            Helpers for corridor, door and lamp components
 public/             Models, textures, images and audio, served as they are
+assets-src/         Original models and images, before optimisation
+tools/              Script that builds public/models from assets-src
 styles.css          Start and end screens
 ```
 

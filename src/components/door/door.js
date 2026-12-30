@@ -8,10 +8,11 @@ AFRAME.registerComponent("door", {
   },
 
   init() {
-    this.el.setAttribute("gltf-model", "#door");
+    this.el.setAttribute("model", "src", "/models/corridor/Door.glb");
     this.el.classList.add("door", "clickable", "collision");
 
     this.isOpen = false;
+    this.isAjar = false; // stays true while the door is swinging shut
     updateLampColor(this);
 
     this.el.addEventListener("model-loaded", () => {
@@ -29,6 +30,7 @@ AFRAME.registerComponent("door", {
         : SoundManager.playSoundOn("door-open", this.el);
 
       this.isOpen = !this.isOpen;
+      this.isAjar = true;
       updateLampColor(this);
       this.el.classList.toggle("collision");
 
@@ -36,6 +38,10 @@ AFRAME.registerComponent("door", {
         y: this.isOpen ? -Math.PI / 1.8 : 0,
         duration: 1,
         ease: "power2.out",
+        overwrite: true,
+        onComplete: () => {
+          this.isAjar = this.isOpen;
+        },
       });
     });
   },

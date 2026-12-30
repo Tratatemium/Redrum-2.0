@@ -1,59 +1,59 @@
+import { loadTexture } from "../../utils/general/texture-cache";
+
 AFRAME.registerComponent("corridor-textures", {
   init() {
-    const loader = new THREE.TextureLoader();
-
     this.textures = {
       normal: {
         floor: {
-          texture: loader.load("/materials/corridor/Floor_Normal.jpg"),
+          texture: loadTexture("/materials/corridor/Floor_Normal.jpg"),
           name: "Floor",
         },
         wall: {
-          texture: loader.load("/materials/corridor/Wall_Normal.jpg"),
+          texture: loadTexture("/materials/corridor/Wall_Normal.jpg"),
           name: "Wall",
         },
         ceiling: {
-          texture: loader.load("/materials/corridor/Ceiling_Normal.jpg"),
+          texture: loadTexture("/materials/corridor/Ceiling_Normal.jpg"),
           name: "Ceiling",
         },
         baseboard: {
-          texture: loader.load("/materials/corridor/Baseboard_Normal.jpg"),
+          texture: loadTexture("/materials/corridor/Baseboard_Normal.jpg"),
           name: "Baseboard",
         },
       },
       decayed: {
         floor: {
-          texture: loader.load("/materials/corridor/Floor_Decayed.jpg"),
+          texture: loadTexture("/materials/corridor/Floor_Decayed.jpg", { stage: "room-1" }),
           name: "Floor",
         },
         wall: {
-          texture: loader.load("/materials/corridor/Wall_Decayed.jpg"),
+          texture: loadTexture("/materials/corridor/Wall_Decayed.jpg", { stage: "room-1" }),
           name: "Wall",
         },
         ceiling: {
-          texture: loader.load("/materials/corridor/Ceiling_Decayed.jpg"),
+          texture: loadTexture("/materials/corridor/Ceiling_Decayed.jpg", { stage: "room-1" }),
           name: "Ceiling",
         },
         baseboard: {
-          texture: loader.load("/materials/corridor/Baseboard_Normal.jpg"),
+          texture: loadTexture("/materials/corridor/Baseboard_Normal.jpg"),
           name: "Baseboard",
         },
       },
       frosted: {
         floor: {
-          texture: loader.load("/materials/corridor/Floor_Frosted.jpg"),
+          texture: loadTexture("/materials/corridor/Floor_Frosted.jpg", { stage: "maze" }),
           name: "Floor",
         },
         wall: {
-          texture: loader.load("/materials/corridor/Wall_Frosted.jpg"),
+          texture: loadTexture("/materials/corridor/Wall_Frosted.jpg", { stage: "maze" }),
           name: "Wall",
         },
         ceiling: {
-          texture: loader.load("/materials/corridor/Ceiling_Frosted.jpg"),
+          texture: loadTexture("/materials/corridor/Ceiling_Frosted.jpg", { stage: "maze" }),
           name: "Ceiling",
         },
         baseboard: {
-          texture: loader.load("/materials/corridor/Baseboard_Frosted.jpg"),
+          texture: loadTexture("/materials/corridor/Baseboard_Frosted.jpg", { stage: "maze" }),
           name: "Baseboard",
         },
       },

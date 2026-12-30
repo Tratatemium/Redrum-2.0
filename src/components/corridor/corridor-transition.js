@@ -4,6 +4,8 @@ import {
   doSecondTransition,
 } from "../../utils/corridor/transition.utils";
 
+import { prepareStage } from "../../utils/general/stages";
+
 AFRAME.registerComponent("corridor-transition", {
   dependencies: ["corridor-state"],
   init() {
@@ -30,12 +32,14 @@ AFRAME.registerComponent("corridor-transition", {
       },
       { once: true },
     );
-    scene.addEventListener("puzzle-1-solved", () => {
+    scene.addEventListener("puzzle-1-solved", async () => {
       this.state.puzzle_1_solved = true;
+      await prepareStage(scene, "room-1"); // may still be downloading
       door2.setAttribute("door", "isLocked", false);
     });
-    scene.addEventListener("puzzle-2-solved", () => {
+    scene.addEventListener("puzzle-2-solved", async () => {
       this.state.puzzle_2_solved = true;
+      await prepareStage(scene, "maze");
       door3.setAttribute("door", "isLocked", false);
     });
 
@@ -44,6 +48,7 @@ AFRAME.registerComponent("corridor-transition", {
         case "trigger-puzzle-1": {
           if (this.state.puzzle_1_solved && !this.state.box_1_triggered) {
             this.state.box_1_triggered = true;
+            await prepareStage(scene, "room-1"); // has the decayed textures
             await doFirstTransition(this);
           }
           break;
@@ -52,6 +57,7 @@ AFRAME.registerComponent("corridor-transition", {
         case "trigger-puzzle-2": {
           if (this.state.puzzle_2_solved && !this.state.box_2_triggered) {
             this.state.box_2_triggered = true;
+            await prepareStage(scene, "maze"); // has the frosted textures
             await doSecondTransition(this);
             door3cover.setAttribute("visible", false);
           }

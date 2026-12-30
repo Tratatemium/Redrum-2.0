@@ -48,8 +48,6 @@ function applyVariant(lamp, variant) {
   lamp.lightEls.forEach(lightEl => {
     lightEl.setAttribute("light", { ...variant.light, intensity });
   });
-
-  lamp.el.emit("lamp-updated");
 }
 
 function handleVariants(lamp) {
@@ -64,11 +62,10 @@ function handleVariants(lamp) {
 
     mesh.traverse((node) => {
       if (!node.isMesh) return;
-      const materials = Array.isArray(node.material)
-        ? node.material
-        : [node.material];
-      const glass = materials.find((m) => m.name.startsWith("lamp_glass"));
-      if (glass) lamp.glassMaterial = glass;
+      if (!node.material.name.startsWith("lamp_glass")) return;
+      // Lamps share materials, but each one changes colour on its own
+      node.material = node.material.clone();
+      lamp.glassMaterial = node.material;
     });
 
     lamp.lightEls = [...lamp.el.querySelectorAll("a-light")];

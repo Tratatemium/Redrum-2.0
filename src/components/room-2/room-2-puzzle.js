@@ -43,12 +43,14 @@ AFRAME.registerComponent("rotate-on-click", {
         [this.data.axis]: targetRotation,
         duration: 1,
         ease: "power2.out",
+        onUpdate: () => this.el.emit("shadows-changed"),
         onComplete: () => {
           this.isAnimating = false;
           const rotationRadians = this.el.object3D.rotation[this.data.axis];
           const normalizedRotation =
             ((rotationRadians % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
           this.el.object3D.rotation[this.data.axis] = normalizedRotation;
+          this.el.emit("shadows-changed");
 
           if (isSolved()) {
             solved = true;
