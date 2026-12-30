@@ -7,130 +7,113 @@ Guidance for coding agents working in this repository. See [README.md](README.md
 ```bash
 pnpm install     # use pnpm; the lockfile is pnpm-lock.yaml
 pnpm dev         # dev server
-pnpm build       # production build into dist/
+pnpm typecheck   # strict TypeScript, no output files
+pnpm build       # typecheck, then production build into dist/
 
 cd tools && pnpm install && pnpm optimize   # rebuild public/models from assets-src
 ```
 
-There are no tests, linter, type checker or CI. `pnpm build` only proves that imports resolve, so check behaviour in the browser (see [Verifying a change](#verifying-a-change)).
-
-## Read this first
-
-**Puzzle numbers and room numbers are crossed.** The player visits room 2 before room 1.
-
-| Order | Room | Source | Emits | Unlocks | Then |
-| --- | --- | --- | --- | --- | --- |
-| 1 | Room 2 (door 1, unlocked) | `room-2-puzzle.js` | `puzzle-1-solved` | `#door-2` | `#trigger-puzzle-1` → corridor `decayed` |
-| 2 | Room 1 (door 2) | `room-1-puzzle.js` | `puzzle-2-solved` | `#door-3` | `#trigger-puzzle-2` → corridor `frosted` |
-| 3 | Maze (door 3) | `endgame.js` | none | none | `#trigger-endgame` → end screen |
+There are no tests, linter or CI. The type checker catches wrong sound, room, look and event names, but not behaviour, so check that in the browser (see [Verifying a change](#verifying-a-change)).
 
 ## Architecture
 
-The game is one A-Frame scene. `index.html` holds the images and sounds, player rig and room anchors, and pulls in `audio.html` and `rooms/*.html` with `<include file="...">`, resolved by Vite. All entities are in the scene from the start, but models load in stages (see [Loading](#loading)).
+The game is plain three.js and TypeScript. Folders only depend on those before them, apart from a few type-only imports:
 
-Behaviour lives in A-Frame components in `src/components/`. They communicate through events on the scene element:
-
-| Event | Emitted by | Handled by |
+| Folder | Contents | Knows about the game? |
 | --- | --- | --- |
-| `game-started` | `loading` | `corridor-transition` (starts the music) |
-| `trigger-enter`, detail `{ id }` | `player-collision` | `corridor-transition`, `endgame` |
-| `puzzle-1-solved`, `puzzle-2-solved` | the room puzzles | `corridor-transition` (unlocks doors once the next room has loaded) |
+| `src/engine/` | Render loop, assets, sound, collision, clicking, VR, shader preparation | No |
+| `src/player/` | Input, walking, the full-view overlay (`screen.ts`) | No |
+| `src/world/` | Rooms, doors, lamps, snow, and which rooms are drawn and lit | Its own room only |
+| `src/game/` | The story, loading stages, trigger zones, sound list | Yes |
+| `src/ui/` | Start and end screens (HTML) | Yes |
 
-Two events stay on the room 2 group: `room-drawn` (from `room-manager`) and `shadows-changed` (from the statue pieces). `static-shadows` handles both.
+Start reading at `src/game/game.ts`, which connects everything, and `src/game/story.ts`, which is the game from beginning to end as one async function.
 
-Key components:
+| Order | Room | Emits | Then |
+| --- | --- | --- | --- |
+| 1 | `StatueRoom` | `statue-solved` | Unlocks the token room. Walking back into the corridor makes it `decayed` |
+| 2 | `TokenRoom` | `tokens-solved` | Unlocks the maze. Walking back into the corridor makes it `frosted` |
+| 3 | `Maze` | | Reaching the end shows the end screen |
 
-- **`corridor-transition`** tracks progress and runs the two scripted sequences in `utils/corridor/transition.utils.js`.
-- **`corridor-state`** has `setState("normal" | "decayed" | "frosted")`, which updates corridor textures, doors, ceiling lamps and the REDRUM sign.
-- **`model`** shows a glTF file. Use it instead of `gltf-model`: copies of a file share GPU memory.
-- **`room-manager`** plays the room the player is in and pauses it when they leave. It draws only what the player could see: the corridor, that room, and rooms reached through open doors. It lights only that room and the rooms right behind its open doors, and fades lights in and out.
-- **`static-shadows`** redraws room 2's shadow maps only when something changed. A new moving shadow caster there must emit `shadows-changed`.
-- **`player-collision`** checks the player's box against `.collision` and `.trigger-box` elements every frame. It also exports `isInsideEntity()`.
-- **`player-screen`** is the full-view overlay for loading and fades. Its API is documented at the top of the file.
-- **`sound-manager`** exposes itself as `window.SoundManager`.
+A room never changes another room. It emits an event (`src/game/events.ts`), and the story decides what follows.
 
-`start-screen.js` is a plain script, not a component. It handles the START button only; the `loading` component starts the game itself, whether or not START was clicked.
+Asset folders keep older names: `models/room-2` is the statue room and `models/room-1` the token room.
+
+### Rooms
+
+Each room extends `Room` (`src/world/room.ts`) and builds itself in `build()`. It receives a `World` with everything it may use: `assets`, `collision`, `events`, `interaction`, `player` and `sounds`. Objects go in `this.group`. Lights go through `this.addLight()`, which keeps them in a separate group.
+
+`RoomManager` draws only what the player could see: the corridor, the current room, and rooms reached through open doors. It lights only the current room and the rooms right behind its open doors, and fades lights in and out.
+
+### Collision
+
+`CollisionWorld` works on a flat plan: the player is a circle, and obstacles are the outlines of the visible geometry between 0.3 and 1.75 m high. There is no navmesh to maintain. `collision.add(object)` takes an object's current shape, so call it after placing the object and updating its world matrix. Small meshes become solid blocks and large ones follow their triangles; `detail` overrides that. Leave out things to step over with `except`.
 
 ### Loading
 
-`src/utils/general/stages.js` loads models in stages. A model belongs to the stage named by its closest `data-stage` ancestor, or to `start` if there is none.
+`game.ts` lists the stages `start`, `token-room` and `maze`. The first loads behind the start and loading screens, the others in the background. The story waits for `whenReady(stage)` before it unlocks a door. A stage that fails logs an error and doesn't block the game.
 
-1. `start` (corridor and room 2) loads behind the loading screen.
-2. `room-1`, then `maze`, load in the background once the game has started.
-
-`prepareStage()` resolves once a stage's models are loaded and warmed up on the GPU. Doors 2 and 3 stay locked until then. `loadTexture()` puts a texture in a stage too: the decayed corridor textures load with `room-1`, the frosted ones with `maze`. A model that fails to load logs an error and doesn't block the game.
+Each stage ends with a warm-up that uploads its models and compiles its shaders, so that opening a door doesn't freeze the game.
 
 ### Assets
 
-`public/models` and the images in `public/images` are generated. Edit the originals in `assets-src/`, then run `pnpm optimize` in `tools/`. Per-model settings are at the top of `tools/optimize-assets.mjs`. The tools are a separate package because pnpm refuses to add packages next to A-Frame, which has a git dependency.
+`public/models` and the images in `public/images` are generated. Edit the originals in `assets-src/`, then run `pnpm optimize` in `tools/`. Per-model settings are at the top of `tools/optimize-assets.mjs`. The tools are a separate package so that working on the game doesn't require installing them.
 
 ## Conventions
 
-- Import every new component in `src/main.js`, or it won't be registered.
-- `AFRAME`, `THREE` and `SoundManager` are globals. Don't import `three` directly.
-- These classes carry behaviour:
-  - `clickable`: the cursor and VR lasers can hit it.
-  - `collision`: it blocks the player. `door` toggles this when opened.
-  - `trigger-box`: it emits `trigger-enter` with its `id` when the player enters.
-- Animate with GSAP. Component names and file names are kebab-case.
-- Put static files in `public/` and refer to them from the root, such as `/models/Navmesh.glb`.
-- Clone a material before changing it, as `updateTexture()` does with `userData.materialCloned`. Copies of a model share materials.
+- Use `place()` from `engine/transform.ts` to position things. Rotations are in degrees.
+- Animate with GSAP. It runs on the game clock, which also keeps it going in VR.
+- File names are kebab-case.
+- Put static files in `public/` and refer to them from the root, such as `/models/Lamp_Wall.glb`.
+- `assets.model()` returns a copy that shares geometry and materials with other copies. Clone a material before changing it.
 
 ## Common tasks
 
-**Add a sound.** Add an `<audio id="...">` to `<a-assets>` in `index.html`, then call `SoundManager.playSound(id)`, or `playSoundOn(id, el)` for positional sound. Start the id with `music_` to have it use the music volume. Use `preload="none"` for a sound that isn't needed at the start, and call `SoundManager.preloadSound(id)` ahead of time.
+**Add a sound.** Add it to `src/game/sounds.ts`, then call `sounds.play(id)`, or `sounds.playAt(id, object)` for sound from a place. Set `lazy: true` if it isn't needed at the start, and call `sounds.preload(id)` ahead of time.
 
-**Add a corridor state.** Add the same key in all four places: `corridor-textures.js`, `door-variants.js`, `redrum.js`, and `VARIANTS` in `lamp-variants.js`.
+**Add a corridor look.** Add it to `CorridorLookName` and `CORRIDOR_LOOKS` in `corridor-looks.ts`. The types show what is missing. Load it in a stage with `corridor.loadLook()`.
 
 **Add a room.**
 
-1. Create `rooms/<name>.html` with one wrapping group entity.
-2. Add its anchor and `<include>` to `index.html`. Put its models in `assets-src/models` and run `pnpm optimize`.
-3. Add the group, its main model and its door to `room-manager.js`.
-4. To load it later, set `data-stage` on the group and call `prepareStage()` for it in `loading.js`.
-5. Extend `assets-src/models/Navmesh.glb`. The player can only walk on the navmesh, and it has to be edited in a 3D tool.
+1. Put its models in `assets-src/models` and run `pnpm optimize`.
+2. Create a class in `src/world/` that extends `Room`. In `build()`, set `this.bounds` and add the walls and furniture to `collision`.
+3. Add its door to `corridor.ts`.
+4. In `game.ts`, create the room, pass it to `RoomManager`, set its `door` and load it in a stage.
+5. Add what happens there to `story.ts`.
+6. Check it with `redrum.reachable()` (see below).
 
-**Add a lamp.** Use `lamp="type: ceiling | wall | chandelier; variant: ..."`. Wall lamps glow but have no light source, by design.
+**Add something to click.** Call `interaction.add(object, onClick)`. It works with a mouse, touch and VR lasers.
+
+**Add a lamp.** Use `Lamp.create(this, { type, look, position })`. Wall lamps glow but have no light source, by design.
 
 ## Pitfalls
 
-- **Every light costs time on every pixel**, even through walls. Put a new light inside a room's group so `room-manager` can switch it off.
-- **Shaders are built for an exact number of lights.** A combination that wasn't prepared freezes the game for up to half a second. `prepareShaders()` in `room-manager.js` lists the combinations doors can cause. Update it when you add a room, and don't add, remove or hide lights during play.
-- **Set a light's intensity through its component**, not on the three.js object. `room-manager` overwrites the latter while fading.
-- **Hidden meshes and lights are off all layers**, not `visible=false`.
+- **Every light costs time on every pixel**, even through walls. Add lights with `addLight()`, so that they are switched off with their room.
+- **Shaders are built for an exact number of lights.** A combination that wasn't prepared freezes the game for up to half a second. `lightingViews()` in `room-manager.ts` works out all combinations that doors can cause. Don't add, remove or hide single lights during play; set their intensity to 0.
+- **Set a light's intensity on its `RoomLight`**, not on the three.js light, which `RoomManager` overwrites while fading.
+- **`engine/lighting-model.ts` changes three.js's shaders**, to keep the hotel as dark as it was designed. If the console says it has changed after an upgrade, compare the corridor's brightness.
+- **Statue room shadows are only redrawn on request.** Anything new that moves there has to call `redrawShadows()`.
 - **Avoid transmission (real glass) materials.** One of them makes three.js draw the whole scene twice. The asset script strips it.
 - **Don't merge the maze.** It was measured: one merged mesh is about 28% slower than 290 small ones, because nothing off screen can be skipped.
 - **Missing files fail quietly in dev.** Vite answers unknown paths with `index.html` and status 200. Check the content type, not just the status. File names are case-sensitive on most hosts, even though they aren't on Windows.
-- **`init()` order matters.** Child entities that another component creates may not exist yet. For example, `lamp` adds its lights after `room-manager` initialises, so `room-manager` looks them up when the player enters room 2 instead. Models in later stages arrive long after `init()`, so wait for `model-loaded`.
-- **Don't assume only the active room is running.** Rooms 1 and 2 are playing at startup despite the `pause()` calls in `room-manager`, and pause only after the player has entered and left them.
-- **Room detection uses the bounding box of each room's main model**, measured once after it loads. Where boxes overlap, the first room in `this.rooms` wins.
-- **Lamp animations override each other.** `createFlicker()` instances for all lamps are owned by `corridor-transition`. Creating a second one for the same lamp makes them compete.
+- **Where room bounds overlap, the first room in `RoomManager` wins.** The corridor always comes first.
+- **VR controller models come from a CDN**, through three.js's `XRControllerModelFactory`. They load only in VR, and the game works without them.
 
 ## Verifying a change
 
 1. Run `pnpm build`.
-2. Run `pnpm dev`, press START, and check the browser console. These messages are normal: three `lamp: No child a-light entities found!` warnings (the wall lamps) and `Multiple instances of Three.js being imported`.
+2. Run `pnpm dev`, press START, and check the browser console. It should have no warnings or errors.
 3. Try the part you changed.
 
-To skip ahead, use the browser console:
+`pnpm dev` adds shortcuts to the browser console (`src/game/debug.ts`):
 
 ```js
-const scene = document.querySelector("a-scene");
-const rig = document.querySelector("#player-rig");
-
-// Unlock a door without solving its puzzle
-scene.emit("puzzle-1-solved");
-scene.emit("puzzle-2-solved");
-
-// Change only the corridor's look
-document.querySelector("[corridor-state]").components["corridor-state"].setState("frosted");
-
-// Move the player
-rig.object3D.position.set(5.6, 0, 1.5);   // trigger 1, first transition
-rig.object3D.position.set(8, 0, -3);      // room 1
-rig.object3D.position.set(10.5, 0, 0.3);  // trigger 2, second transition
-rig.object3D.position.set(25, 0, 1.5);    // maze
-rig.object3D.position.set(32.8, 0, -0.5); // ending
+redrum.goTo("token-room")   // also: start, statue-room, statue-trigger, token-trigger, maze, ending
+redrum.solve("statue")      // or "tokens"
+redrum.setLook("frosted")   // only the corridor's look
+redrum.flicker()
+redrum.reachable().has(25, 1.5)   // can the player walk there, with the doors as they are?
+redrum.game                 // everything else
 ```
 
-`rooms/corridor.html` also has commented-out debug buttons for changing the corridor state, flickering the lamps and solving the puzzles. Uncomment them locally, but don't commit them enabled.
+Press START first, because the story only begins then. Follow the order: solve the statue, go to `statue-trigger`, solve the tokens, go to `token-trigger`, then go to `ending` and walk forwards.
