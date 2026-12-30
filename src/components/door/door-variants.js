@@ -9,16 +9,16 @@ AFRAME.registerComponent("door-variants", {
     const loader = new THREE.TextureLoader();
     this.textures = {
       normal: {
-        door: loader.load("/materials/corridor/Door_Normal.png"),
-        frame: loader.load("/materials/corridor/Frame_Normal.png"),
+        door: loader.load("/materials/corridor/Door_Normal.jpg"),
+        frame: loader.load("/materials/corridor/Frame_Normal.jpg"),
       },
       decayed: {
-        door: loader.load("/materials/corridor/Door_Normal.png"),
-        frame: loader.load("/materials/corridor/Frame_Normal.png"),
+        door: loader.load("/materials/corridor/Door_Normal.jpg"),
+        frame: loader.load("/materials/corridor/Frame_Normal.jpg"),
       },
       frosted: {
-        door: loader.load("/materials/corridor/Door_Frosted.png"),
-        frame: loader.load("/materials/corridor/Frame_Frosted.png"),
+        door: loader.load("/materials/corridor/Door_Frosted.jpg"),
+        frame: loader.load("/materials/corridor/Frame_Frosted.jpg"),
       },
     };
 

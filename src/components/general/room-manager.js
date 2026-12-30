@@ -13,7 +13,7 @@ AFRAME.registerComponent("room-manager", {
     this.checkRoom = this.checkRoom.bind(this);
 
     this.ambientLight = document.querySelector("[room-2-light]");
-    this.corridorLamps = document.querySelectorAll(".corridor-lamp a-light");
+    this.corridorLamps = [];
     this.savedLampAttrs = null;
 
     this.maze.pause();
@@ -50,6 +50,8 @@ AFRAME.registerComponent("room-manager", {
     room.play();
     if (room === this.room2) {
       this.ambientLight?.setAttribute("intensity", 0.5);
+      // Queried here because the lamp component adds its lights after our init()
+      this.corridorLamps = document.querySelectorAll(".corridor-lamp a-light");
       this.savedLampAttrs = Array.from(this.corridorLamps).map((lamp) => {
         const light = lamp.getAttribute("light");
         return light ? { distance: light.distance, decay: light.decay } : null;

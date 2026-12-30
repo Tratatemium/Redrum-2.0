@@ -14,9 +14,6 @@ importers:
       aframe-extras:
         specifier: ^7.7.0
         version: 7.7.0
-      aframe-particle-system-component:
-        specifier: ^1.1.3
-        version: 1.1.3
       gsap:
         specifier: ^3.15.0
         version: 3.15.0
@@ -168,9 +165,6 @@ packages:
 
   aframe-extras@7.7.0:
     resolution: {integrity: sha512-kQiGKTh4RuPcLCo41+DAkq5E0NSWjRgi4adGaHdZhA7nAHZxcOC3RR2YpoXzhD4Vezgy3S3vWD4VjVSSfEZStQ==}
-
-  aframe-particle-system-component@1.1.3:
-    resolution: {integrity: sha512-G1qmdre8mrbLTw67jNUr79IRFXxL+Rt++LFC1enhNHFoiyqgvcLsSWJLYhoVdEpTyvM39b1VMM7RjivpW4oBsg==}
 
   aframe@1.7.1:
     resolution: {integrity: sha512-dcc7PWI5z8pyJ0s2W0mUd8d83339frgMXhUvWr1yxkdgg6zSExkuQwsSJjiNn7XWKMUUqKYDvV/WzQQRA+OBXA==}
@@ -753,8 +747,6 @@ snapshots:
       nipplejs: 0.10.2
       three: 0.164.1
       three-pathfinding: 1.3.0(three@0.164.1)
-
-  aframe-particle-system-component@1.1.3: {}
 
   aframe@1.7.1:
     dependencies:
