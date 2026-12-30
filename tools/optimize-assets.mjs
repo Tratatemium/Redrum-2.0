@@ -30,7 +30,7 @@ const DEFAULTS = { color: 1024, detail: 512 };
 const SETTINGS = {
   "corridor/Corridor_01.glb": {
     detail: 1024,
-    // corridor-textures.js replaces these colours at runtime
+    // src/world/corridor-looks.ts replaces these colours at runtime
     dropColorTextures: true,
   },
   // Merging the 290 hedge meshes was measured and is slower: three.js can then
@@ -62,7 +62,7 @@ const SETTINGS = {
 };
 
 // The statue pieces embed identical textures, so they ship as one file.
-// Pieces are picked with the `node` property of the model component.
+// Pieces are picked by name, with the second argument of assets.model().
 const MERGED = {
   "room-2/statue.glb": {
     parts: ["statue-head", "statue-torso", "statue-legs", "statue-bottom"],
