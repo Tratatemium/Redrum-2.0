@@ -1,6 +1,7 @@
 import AFRAME from "aframe";
 import "aframe-extras";
 
+import "./components/general/model";
 import "./components/general/room-manager.js";
 import "./components/general/loading";
 import "./components/general/sound-manager";
@@ -28,6 +29,7 @@ import "./components/room-1/scene-trigger.js";
 import "./components/room-1/room-1-puzzle.js";
 
 import "./components/room-2/room-2-puzzle.js";
+import "./components/room-2/static-shadows.js";
 
 import "./components/general/endgame.js";
 import "./components/general/start-screen.js";

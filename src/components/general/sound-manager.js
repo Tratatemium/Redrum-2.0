@@ -9,21 +9,23 @@ AFRAME.registerComponent("sound-manager", {
   init() {
     window.SoundManager = this;
     this.audioMap = {};
-    const audioEl = document.querySelector("#audio");
+    // Sounds marked preload="none" are fetched later, by preloadSound()
+    document
+      .querySelectorAll('a-assets audio:not([preload="none"])')
+      .forEach((el) => this.preloadSound(el.id));
+  },
 
-    document.querySelectorAll("a-assets audio").forEach((el) => {
-      const soundId = el.id;
-      const emitterId = `${soundId}_emitter`;
-      const emitterEl = document.createElement("a-entity");
-      emitterEl.id = emitterId;
-      emitterEl.setAttribute("sound", {
-        src: `#${soundId}`,
-        positional: false,
-      });
-      audioEl.appendChild(emitterEl);
+  /** Fetch a sound and get it ready to play. Safe to call more than once. */
+  preloadSound(soundId) {
+    if (this.audioMap[soundId]) return this.audioMap[soundId];
+    if (!document.getElementById(soundId)) return null;
 
-      this.audioMap[soundId] = emitterEl;
-    });
+    const emitterEl = document.createElement("a-entity");
+    emitterEl.id = `${soundId}_emitter`;
+    emitterEl.setAttribute("sound", { src: `#${soundId}`, positional: false });
+    document.querySelector("#audio").appendChild(emitterEl);
+    this.audioMap[soundId] = emitterEl;
+    return emitterEl;
   },
 
   playSoundOn(
@@ -56,8 +58,13 @@ AFRAME.registerComponent("sound-manager", {
   },
 
   playSound(soundId, options = { volume: 1 }) {
-    const emitterEl = this.audioMap[soundId];
+    const emitterEl = this.preloadSound(soundId);
     if (!emitterEl) return;
+    if (!emitterEl.hasLoaded) {
+      const play = () => this.playSound(soundId, options);
+      emitterEl.addEventListener("loaded", play, { once: true });
+      return;
+    }
     const volume = this._effectiveVolume(options.volume ?? 1, soundId);
     emitterEl.setAttribute("sound", { ...options, volume });
     emitterEl.components.sound.playSound();

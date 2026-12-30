@@ -1,6 +1,6 @@
 const LAMP_TYPES = {
   ceiling: {
-    model: "#lamp-ceiling",
+    model: "/models/Lamp_Ceiling.glb",
     class: "lamp-ceiling",
     lights: [
       {
@@ -10,7 +10,7 @@ const LAMP_TYPES = {
     ],
   },
   wall: {
-    model: "#lamp-wall",
+    model: "/models/Lamp_Wall.glb",
     class: "lamp-wall",
     lights: [
       {
@@ -20,7 +20,7 @@ const LAMP_TYPES = {
     ],
   },
   chandelier: {
-    model: "#lamp-chandelier",
+    model: "/models/Lamp_Chandelier.glb",
     class: "lamp-chandelier",
     lights: [
       { pos: "0 1.96 0", attributes: { intensity: 1, distance: 6, decay: 2 } },
@@ -35,7 +35,7 @@ function setLampType(lamp) {
     return;
   }
 
-  lamp.el.setAttribute("gltf-model", selected.model);
+  lamp.el.setAttribute("model", "src", selected.model);
   lamp.el.classList.add(selected.class);
 
   selected.lights.forEach(({ pos, attributes }) => {

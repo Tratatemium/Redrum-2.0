@@ -3,7 +3,8 @@ import { updateMaterials } from "../../utils/corridor/material.utils";
 AFRAME.registerComponent("corridor-state", {
   dependencies: ["corridor-textures"],
   init() {
-    this.el.addEventListener("model-loaded", () => {
+    this.el.addEventListener("model-loaded", (e) => {
+      if (e.target !== this.el) return; // doors and lamps bubble up here too
       this.model = this.el.getObject3D("mesh");
       if (!this.model) return;
 

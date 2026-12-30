@@ -1,0 +1,274 @@
+// Turns the source models in assets-src/models into the files the game loads
+// from public/models, and assets-src/images into public/images. Never edit those
+// outputs by hand: change the source or the settings
+// below, then run `pnpm optimize` in this folder.
+import fs from "node:fs/promises";
+import path from "node:path";
+import { NodeIO, Document } from "@gltf-transform/core";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import {
+  dedup,
+  draco,
+  listTextureSlots,
+  mergeDocuments,
+  prune,
+  simplifyPrimitive,
+  unpartition,
+  weldPrimitive,
+} from "@gltf-transform/functions";
+import draco3d from "draco3dgltf";
+import { MeshoptSimplifier } from "meshoptimizer";
+import sharp from "sharp";
+
+const SOURCE = path.resolve(import.meta.dirname, "../assets-src/models");
+const OUTPUT = path.resolve(import.meta.dirname, "../public/models");
+
+// color: longest side of colour textures. detail: same for normal, roughness
+// and similar maps, where lower resolution is hard to notice.
+const DEFAULTS = { color: 1024, detail: 512 };
+
+const SETTINGS = {
+  "corridor/Corridor_01.glb": {
+    detail: 1024,
+    // corridor-textures.js replaces these colours at runtime
+    dropColorTextures: true,
+  },
+  // Merging the 290 hedge meshes was measured and is slower: three.js can then
+  // no longer skip the ones that are off screen.
+  "maze/Maze.glb": { color: 1254 },
+  "maze/Overlook_hotel.glb": { color: 4096 },
+  "room-1/stains.glb": { color: 2048 },
+  "Lamp_Chandelier.glb": { triangles: { "*": 12000 } },
+  "room-1/oldTable.glb": { triangles: { "*": 5000 } },
+  "room-1/vintage_lamp.glb": { triangles: { "*": 5000 } },
+  "room-2/room.glb": {
+    triangles: { "Floor lamp model": 8000 },
+  },
+  "room-1/room-mesh.glb": {
+    triangles: {
+      // Branches on the floor. Stored as loose triangles, so rebuild normals.
+      "Object_10.001": 5000,
+      Object_17: 5000,
+      Object_30: 5000,
+      Object_41: 5000,
+      Object_7: 5000,
+      candle_candlewax_tex_0: 5000,
+      chamberstick_Low_chamberstick_tex_0: 7000,
+      Chair_Chair_0: 9000,
+      body_mat_a_0: 9000,
+    },
+    rebuildNormals: ["Object_10.001", "Object_17", "Object_30", "Object_41"],
+  },
+};
+
+// The statue pieces embed identical textures, so they ship as one file.
+// Pieces are picked with the `node` property of the model component.
+const MERGED = {
+  "room-2/statue.glb": {
+    parts: ["statue-head", "statue-torso", "statue-legs", "statue-bottom"],
+    settings: { color: 2048, detail: 1024 },
+  },
+};
+
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
+  "draco3d.decoder": await draco3d.createDecoderModule(),
+  "draco3d.encoder": await draco3d.createEncoderModule(),
+});
+await MeshoptSimplifier.ready;
+
+// The branches are split into thousands of small texture patches, which the
+// simplifier normally refuses to merge across.
+const seamlessSimplifier = {
+  ...MeshoptSimplifier,
+  simplify: (indices, positions, stride, target, error, flags = []) =>
+    MeshoptSimplifier.simplify(indices, positions, stride, target, error, [
+      ...flags,
+      "Permissive",
+    ]),
+};
+
+const triangleCount = (prim) =>
+  (prim.getIndices() ?? prim.getAttribute("POSITION")).getCount() / 3;
+
+function rebuildNormals(document, prim) {
+  const position = prim.getAttribute("POSITION");
+  const indices = prim.getIndices().getArray();
+  const count = position.getCount();
+
+  // Add up face normals per position, so that UV seams stay smooth
+  const sums = new Map();
+  const keys = [];
+  for (let i = 0; i < count; i++) {
+    keys[i] = position.getElement(i, []).map((v) => v.toFixed(5)).join();
+    if (!sums.has(keys[i])) sums.set(keys[i], [0, 0, 0]);
+  }
+  for (let i = 0; i < indices.length; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => position.getElement(indices[i + k], []));
+    const u = b.map((v, k) => v - a[k]);
+    const w = c.map((v, k) => v - a[k]);
+    const face = [
+      u[1] * w[2] - u[2] * w[1],
+      u[2] * w[0] - u[0] * w[2],
+      u[0] * w[1] - u[1] * w[0],
+    ];
+    for (let k = 0; k < 3; k++) {
+      const sum = sums.get(keys[indices[i + k]]);
+      face.forEach((v, axis) => (sum[axis] += v));
+    }
+  }
+
+  const normals = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const sum = sums.get(keys[i]);
+    const length = Math.hypot(...sum) || 1;
+    sum.forEach((v, axis) => (normals[i * 3 + axis] = v / length));
+  }
+  prim.setAttribute(
+    "NORMAL",
+    document
+      .createAccessor()
+      .setType("VEC3")
+      .setArray(normals)
+      .setBuffer(position.getBuffer()),
+  );
+}
+
+function reduceTriangles(document, settings) {
+  for (const node of document.getRoot().listNodes()) {
+    const target = settings.triangles[node.getName()] ?? settings.triangles["*"];
+    if (!target || !node.getMesh()) continue;
+
+    for (const prim of node.getMesh().listPrimitives()) {
+      const before = triangleCount(prim);
+      if (before <= target) continue;
+      const rebuild = settings.rebuildNormals?.includes(node.getName());
+      if (rebuild) {
+        prim.setAttribute("NORMAL", null);
+        prim.setAttribute("TANGENT", null);
+      }
+      weldPrimitive(prim);
+      simplifyPrimitive(prim, {
+        simplifier: rebuild ? seamlessSimplifier : MeshoptSimplifier,
+        ratio: target / before,
+        error: 0.02,
+      });
+      if (rebuild) rebuildNormals(document, prim);
+      console.log(
+        `    ${node.getName()}: ${before | 0} -> ${triangleCount(prim) | 0} triangles`,
+      );
+    }
+  }
+}
+
+function removeTransmission(document) {
+  // Real glass makes three.js draw the whole scene twice. These materials are
+  // see-through (alpha blended) without it.
+  for (const material of document.getRoot().listMaterials()) {
+    material.setExtension("KHR_materials_transmission", null);
+  }
+}
+
+async function shrinkTextures(document, { color, detail }) {
+  await Promise.all(
+    document.getRoot().listTextures().map(async (texture) => {
+      const slots = listTextureSlots(texture);
+      const isColor = slots.some((slot) => /baseColor|emissive/.test(slot));
+      const limit = isColor ? color : detail;
+      const [width, height] = texture.getSize();
+      const fits = Math.max(width, height) <= limit;
+      if (fits && texture.getMimeType() === "image/webp") return;
+
+      const image = await sharp(texture.getImage())
+        .resize(limit, limit, { fit: "inside", withoutEnlargement: true })
+        .webp({ quality: isColor ? 85 : 90, effort: 5 })
+        .toBuffer();
+      texture.setImage(image).setMimeType("image/webp").setURI("");
+    }),
+  );
+  const { EXTTextureWebP } = await import("@gltf-transform/extensions");
+  document.createExtension(EXTTextureWebP).setRequired(true);
+}
+
+async function optimize(document, output, overrides = {}) {
+  const settings = { ...DEFAULTS, ...overrides };
+  removeTransmission(document);
+  if (settings.dropColorTextures) {
+    for (const material of document.getRoot().listMaterials()) {
+      material.setBaseColorTexture(null);
+    }
+  }
+  if (settings.triangles) reduceTriangles(document, settings);
+
+  await document.transform(dedup());
+  // keepAttributes: some textures are only added at runtime and need the UVs
+  await document.transform(prune({ keepAttributes: true }), unpartition());
+  await shrinkTextures(document, settings);
+
+  const triangles = document
+    .getRoot()
+    .listMeshes()
+    .flatMap((mesh) => mesh.listPrimitives())
+    .reduce((sum, prim) => sum + triangleCount(prim), 0);
+  if (triangles > 2000) {
+    await document.transform(
+      draco({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 14 }),
+    );
+  }
+
+  const target = path.join(OUTPUT, output);
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  await io.write(target, document);
+  return (await fs.stat(target)).size;
+}
+
+const report = (name, before, after) =>
+  console.log(`${name}: ${(before / 1e6).toFixed(2)} -> ${(after / 1e6).toFixed(2)} MB`);
+const sizeOf = async (file) => (await fs.stat(path.join(SOURCE, file))).size;
+
+const mergedSources = new Set(
+  Object.entries(MERGED).flatMap(([output, { parts }]) =>
+    parts.map((part) => `${path.posix.dirname(output)}/${part}.glb`),
+  ),
+);
+
+const files = (await fs.readdir(SOURCE, { recursive: true }))
+  .map((file) => file.replaceAll("\\", "/"))
+  .filter((file) => file.endsWith(".glb"));
+
+for (const file of files) {
+  if (mergedSources.has(file)) continue;
+  const document = await io.read(path.join(SOURCE, file));
+  report(file, await sizeOf(file), await optimize(document, file, SETTINGS[file]));
+}
+
+for (const [output, { parts, settings }] of Object.entries(MERGED)) {
+  const document = new Document();
+  const scene = document.createScene();
+  let before = 0;
+  for (const part of parts) {
+    const file = `${path.posix.dirname(output)}/${part}.glb`;
+    before += await sizeOf(file);
+    const source = await io.read(path.join(SOURCE, file));
+    const sourceScene = source.getRoot().listScenes()[0];
+    const copies = mergeDocuments(document, source);
+    const group = document.createNode(part);
+    const copiedScene = copies.get(sourceScene);
+    for (const child of copiedScene.listChildren()) group.addChild(child);
+    copiedScene.dispose();
+    scene.addChild(group);
+  }
+  document.getRoot().setDefaultScene(scene);
+  report(output, before, await optimize(document, output, settings));
+}
+
+const IMAGES = path.resolve(import.meta.dirname, "../assets-src/images");
+const IMAGE_OUTPUT = path.resolve(import.meta.dirname, "../public/images");
+await fs.mkdir(IMAGE_OUTPUT, { recursive: true });
+for (const file of await fs.readdir(IMAGES)) {
+  const target = path.join(IMAGE_OUTPUT, `${path.parse(file).name}.webp`);
+  await sharp(path.join(IMAGES, file)).webp({ quality: 88, effort: 5 }).toFile(target);
+  const [before, after] = await Promise.all(
+    [path.join(IMAGES, file), target].map((f) => fs.stat(f)),
+  );
+  report(file, before.size, after.size);
+}
