@@ -86,10 +86,18 @@ export class WarmUp {
   }
 
   /** Everything is put back before returning, so visible frames never change. */
-  private draw(meshes: Object3D[], lights: RoomLightSource[], keepShadows: boolean): void {
+  private draw(
+    meshes: Object3D[],
+    lights: RoomLightSource[],
+    keepShadows: boolean,
+  ): void {
     const { renderer, camera, scene } = this.engine;
     const undo: (() => void)[] = [];
-    const set = <T extends object, K extends keyof T>(object: T, key: K, value: T[K]) => {
+    const set = <T extends object, K extends keyof T>(
+      object: T,
+      key: K,
+      value: T[K],
+    ) => {
       const old = object[key];
       undo.push(() => (object[key] = old));
       object[key] = value;

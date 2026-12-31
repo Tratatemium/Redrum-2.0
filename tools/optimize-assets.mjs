@@ -1,7 +1,9 @@
 // Turns the source models in assets-src/models into the files the game loads
 // from public/models, and assets-src/images into public/images. Never edit those
 // outputs by hand: change the source or the settings
-// below, then run `pnpm optimize` in this folder.
+// below, then run `pnpm optimize` in this folder. Name one or more files to
+// rebuild only those, such as `pnpm optimize maze/maze.glb sky.png`. Without
+// names, outputs that no longer have a source are deleted as well.
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NodeIO, Document } from "@gltf-transform/core";
@@ -28,23 +30,23 @@ const OUTPUT = path.resolve(import.meta.dirname, "../public/models");
 const DEFAULTS = { color: 1024, detail: 512 };
 
 const SETTINGS = {
-  "corridor/Corridor_01.glb": {
+  "corridor/corridor.glb": {
     detail: 1024,
     // src/world/corridor-looks.ts replaces these colours at runtime
     dropColorTextures: true,
   },
   // Merging the 290 hedge meshes was measured and is slower: three.js can then
   // no longer skip the ones that are off screen.
-  "maze/Maze.glb": { color: 1254 },
-  "maze/Overlook_hotel.glb": { color: 4096 },
-  "room-1/stains.glb": { color: 2048 },
-  "Lamp_Chandelier.glb": { triangles: { "*": 12000 } },
-  "room-1/oldTable.glb": { triangles: { "*": 5000 } },
-  "room-1/vintage_lamp.glb": { triangles: { "*": 5000 } },
-  "room-2/room.glb": {
+  "maze/maze.glb": { color: 1254 },
+  "maze/overlook-hotel.glb": { color: 4096 },
+  "token-room/stains.glb": { color: 2048 },
+  "lamp-chandelier.glb": { triangles: { "*": 12000 } },
+  "token-room/old-table.glb": { triangles: { "*": 5000 } },
+  "token-room/vintage-lamp.glb": { triangles: { "*": 5000 } },
+  "statue-room/room.glb": {
     triangles: { "Floor lamp model": 8000 },
   },
-  "room-1/room-mesh.glb": {
+  "token-room/room.glb": {
     triangles: {
       // Branches on the floor. Stored as loose triangles, so rebuild normals.
       "Object_10.001": 5000,
@@ -64,7 +66,7 @@ const SETTINGS = {
 // The statue pieces embed identical textures, so they ship as one file.
 // Pieces are picked by name, with the second argument of assets.model().
 const MERGED = {
-  "room-2/statue.glb": {
+  "statue-room/statue.glb": {
     parts: ["statue-head", "statue-torso", "statue-legs", "statue-bottom"],
     settings: { color: 2048, detail: 1024 },
   },
@@ -99,7 +101,10 @@ function rebuildNormals(document, prim) {
   const sums = new Map();
   const keys = [];
   for (let i = 0; i < count; i++) {
-    keys[i] = position.getElement(i, []).map((v) => v.toFixed(5)).join();
+    keys[i] = position
+      .getElement(i, [])
+      .map((v) => v.toFixed(5))
+      .join();
     if (!sums.has(keys[i])) sums.set(keys[i], [0, 0, 0]);
   }
   for (let i = 0; i < indices.length; i += 3) {
@@ -170,20 +175,23 @@ function removeTransmission(document) {
 
 async function shrinkTextures(document, { color, detail }) {
   await Promise.all(
-    document.getRoot().listTextures().map(async (texture) => {
-      const slots = listTextureSlots(texture);
-      const isColor = slots.some((slot) => /baseColor|emissive/.test(slot));
-      const limit = isColor ? color : detail;
-      const [width, height] = texture.getSize();
-      const fits = Math.max(width, height) <= limit;
-      if (fits && texture.getMimeType() === "image/webp") return;
+    document
+      .getRoot()
+      .listTextures()
+      .map(async (texture) => {
+        const slots = listTextureSlots(texture);
+        const isColor = slots.some((slot) => /baseColor|emissive/.test(slot));
+        const limit = isColor ? color : detail;
+        const [width, height] = texture.getSize();
+        const fits = Math.max(width, height) <= limit;
+        if (fits && texture.getMimeType() === "image/webp") return;
 
-      const image = await sharp(texture.getImage())
-        .resize(limit, limit, { fit: "inside", withoutEnlargement: true })
-        .webp({ quality: isColor ? 85 : 90, effort: 5 })
-        .toBuffer();
-      texture.setImage(image).setMimeType("image/webp").setURI("");
-    }),
+        const image = await sharp(texture.getImage())
+          .resize(limit, limit, { fit: "inside", withoutEnlargement: true })
+          .webp({ quality: isColor ? 85 : 90, effort: 5 })
+          .toBuffer();
+        texture.setImage(image).setMimeType("image/webp").setURI("");
+      }),
   );
   const { EXTTextureWebP } = await import("@gltf-transform/extensions");
   document.createExtension(EXTTextureWebP).setRequired(true);
@@ -222,7 +230,9 @@ async function optimize(document, output, overrides = {}) {
 }
 
 const report = (name, before, after) =>
-  console.log(`${name}: ${(before / 1e6).toFixed(2)} -> ${(after / 1e6).toFixed(2)} MB`);
+  console.log(
+    `${name}: ${(before / 1e6).toFixed(2)} -> ${(after / 1e6).toFixed(2)} MB`,
+  );
 const sizeOf = async (file) => (await fs.stat(path.join(SOURCE, file))).size;
 
 const mergedSources = new Set(
@@ -231,27 +241,57 @@ const mergedSources = new Set(
   ),
 );
 
-const files = (await fs.readdir(SOURCE, { recursive: true }))
-  .map((file) => file.replaceAll("\\", "/"))
-  .filter((file) => file.endsWith(".glb"));
+const IMAGES = path.resolve(import.meta.dirname, "../assets-src/images");
+const IMAGE_OUTPUT = path.resolve(import.meta.dirname, "../public/images");
+
+const list = async (folder) =>
+  (await fs.readdir(folder, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
+    .map((file) => file.replaceAll("\\", "/"));
+const files = (await list(SOURCE)).filter((file) => file.endsWith(".glb"));
+const images = await list(IMAGES);
+const imageOutput = (file) =>
+  path.posix.join(path.posix.dirname(file), `${path.parse(file).name}.webp`);
+
+const requested = process.argv.slice(2).map((file) => file.replaceAll("\\", "/"));
+const known = new Set([...files, ...images, ...Object.keys(MERGED)]);
+const unknown = requested.filter((file) => !known.has(file));
+if (unknown.length > 0) {
+  console.error(`Not in assets-src/models or assets-src/images: ${unknown.join(", ")}`);
+  process.exit(1);
+}
+const isWanted = (...names) =>
+  requested.length === 0 || names.some((name) => requested.includes(name));
+
+// Before building: on Windows and macOS, a file renamed only in letter case would
+// otherwise be written under its old name, and then be deleted as a leftover
+if (requested.length === 0) {
+  await removeLeftovers(OUTPUT, [
+    ...files.filter((file) => !mergedSources.has(file)),
+    ...Object.keys(MERGED),
+  ]);
+  await removeLeftovers(IMAGE_OUTPUT, images.map(imageOutput));
+}
 
 for (const file of files) {
-  if (mergedSources.has(file)) continue;
+  if (mergedSources.has(file) || !isWanted(file)) continue;
   const document = await io.read(path.join(SOURCE, file));
   report(file, await sizeOf(file), await optimize(document, file, SETTINGS[file]));
 }
 
 for (const [output, { parts, settings }] of Object.entries(MERGED)) {
+  const partFiles = parts.map((part) => `${path.posix.dirname(output)}/${part}.glb`);
+  if (!isWanted(output, ...partFiles)) continue;
   const document = new Document();
   const scene = document.createScene();
   let before = 0;
-  for (const part of parts) {
-    const file = `${path.posix.dirname(output)}/${part}.glb`;
+  for (const [index, file] of partFiles.entries()) {
     before += await sizeOf(file);
     const source = await io.read(path.join(SOURCE, file));
     const sourceScene = source.getRoot().listScenes()[0];
     const copies = mergeDocuments(document, source);
-    const group = document.createNode(part);
+    const group = document.createNode(parts[index]);
     const copiedScene = copies.get(sourceScene);
     for (const child of copiedScene.listChildren()) group.addChild(child);
     copiedScene.dispose();
@@ -261,14 +301,23 @@ for (const [output, { parts, settings }] of Object.entries(MERGED)) {
   report(output, before, await optimize(document, output, settings));
 }
 
-const IMAGES = path.resolve(import.meta.dirname, "../assets-src/images");
-const IMAGE_OUTPUT = path.resolve(import.meta.dirname, "../public/images");
-await fs.mkdir(IMAGE_OUTPUT, { recursive: true });
-for (const file of await fs.readdir(IMAGES)) {
-  const target = path.join(IMAGE_OUTPUT, `${path.parse(file).name}.webp`);
+for (const file of images) {
+  if (!isWanted(file)) continue;
+  const target = path.join(IMAGE_OUTPUT, imageOutput(file));
+  await fs.mkdir(path.dirname(target), { recursive: true });
   await sharp(path.join(IMAGES, file)).webp({ quality: 88, effort: 5 }).toFile(target);
   const [before, after] = await Promise.all(
     [path.join(IMAGES, file), target].map((f) => fs.stat(f)),
   );
   report(file, before.size, after.size);
+}
+
+/** Delete outputs whose source was removed or renamed. */
+async function removeLeftovers(folder, expected) {
+  await fs.mkdir(folder, { recursive: true });
+  for (const file of await list(folder)) {
+    if (expected.includes(file)) continue;
+    await fs.rm(path.join(folder, file));
+    console.log(`${file}: deleted, it has no source any more`);
+  }
 }

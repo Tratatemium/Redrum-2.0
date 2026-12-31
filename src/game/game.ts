@@ -20,9 +20,6 @@ import { Stages } from "./stages";
 import { playStory, type StageName } from "./story";
 import { Zones } from "./zones";
 
-const AMBIENT = 0.05;
-const AMBIENT_STATUE_ROOM = 0.5;
-
 /** Puts the parts together. Loading starts right away, play with `play()`. */
 export class Game {
   readonly engine: Engine;
@@ -35,7 +32,7 @@ export class Game {
   readonly rooms: RoomManager;
   private readonly stages: Stages<StageName>;
   private readonly zones: Zones;
-  private readonly ambientLight = new AmbientLight(0xddcea7, AMBIENT);
+  private readonly ambientLight = new AmbientLight(0xddcea7);
 
   constructor(canvas: HTMLCanvasElement) {
     const engine = new Engine(canvas);
@@ -60,15 +57,15 @@ export class Game {
     this.statueRoom = new StatueRoom(world);
     this.tokenRoom = new TokenRoom(world);
     this.maze = new Maze(world);
+    this.ambientLight.intensity = this.corridor.ambient;
     this.rooms = new RoomManager(engine.scene, world, this.corridor, [
       this.maze,
       this.tokenRoom,
       this.statueRoom,
     ]);
     events.on("room-entered", (room) => {
-      const inStatueRoom = room === this.statueRoom;
-      this.ambientLight.intensity = inStatueRoom ? AMBIENT_STATUE_ROOM : AMBIENT;
-      this.corridor.setDimmed(inStatueRoom);
+      this.ambientLight.intensity = room.ambient;
+      this.corridor.setDimmed(room.dimsCorridor);
     });
 
     player.teleport(1, 1.5, -90);
@@ -84,17 +81,13 @@ export class Game {
     screen.clearPicture();
     await playStory({
       world: this.world,
-      rooms: [this.corridor, this.statueRoom, this.tokenRoom, this.maze],
+      rooms: this.rooms.all,
       corridor: this.corridor,
       zones: this.zones,
       ambientLight: this.ambientLight,
       whenReady: (stage) => this.stages.whenReady(stage),
     });
     await this.vr.exit();
-  }
-
-  whenReady(stage: StageName): Promise<void> {
-    return this.stages.whenReady(stage);
   }
 
   private load(): Stages<StageName> {

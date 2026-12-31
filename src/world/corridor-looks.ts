@@ -5,13 +5,7 @@ export type CorridorLookName = "normal" | "decayed" | "frosted";
 
 /** A corridor surface: part of the corridor model, a door, or the writing. */
 export type Surface =
-  | "Floor"
-  | "Wall"
-  | "Ceiling"
-  | "Baseboard"
-  | "Door"
-  | "Frame"
-  | "Redrum";
+  "Floor" | "Wall" | "Ceiling" | "Baseboard" | "Door" | "Frame" | "Redrum";
 
 interface CorridorLook {
   lamp: LampLookName;
@@ -25,37 +19,37 @@ export const CORRIDOR_LOOKS: Record<CorridorLookName, CorridorLook> = {
   normal: {
     lamp: "normal",
     textures: {
-      Floor: texture("Floor_Normal.jpg"),
-      Wall: texture("Wall_Normal.jpg"),
-      Ceiling: texture("Ceiling_Normal.jpg"),
-      Baseboard: texture("Baseboard_Normal.jpg"),
-      Door: texture("Door_Normal.jpg"),
-      Frame: texture("Frame_Normal.jpg"),
-      Redrum: texture("Redrum_Normal.png"),
+      Floor: texture("floor-normal.jpg"),
+      Wall: texture("wall-normal.jpg"),
+      Ceiling: texture("ceiling-normal.jpg"),
+      Baseboard: texture("baseboard-normal.jpg"),
+      Door: texture("door-normal.jpg"),
+      Frame: texture("frame-normal.jpg"),
+      Redrum: texture("redrum-normal.png"),
     },
   },
   decayed: {
     lamp: "decayed",
     textures: {
-      Floor: texture("Floor_Decayed.jpg"),
-      Wall: texture("Wall_Decayed.jpg"),
-      Ceiling: texture("Ceiling_Decayed.jpg"),
-      Baseboard: texture("Baseboard_Normal.jpg"),
-      Door: texture("Door_Normal.jpg"),
-      Frame: texture("Frame_Normal.jpg"),
-      Redrum: texture("Redrum_Decayed.png"),
+      Floor: texture("floor-decayed.jpg"),
+      Wall: texture("wall-decayed.jpg"),
+      Ceiling: texture("ceiling-decayed.jpg"),
+      Baseboard: texture("baseboard-normal.jpg"),
+      Door: texture("door-normal.jpg"),
+      Frame: texture("frame-normal.jpg"),
+      Redrum: texture("redrum-decayed.png"),
     },
   },
   frosted: {
     lamp: "frosted",
     textures: {
-      Floor: texture("Floor_Frosted.jpg"),
-      Wall: texture("Wall_Frosted.jpg"),
-      Ceiling: texture("Ceiling_Frosted.jpg"),
-      Baseboard: texture("Baseboard_Frosted.jpg"),
-      Door: texture("Door_Frosted.jpg"),
-      Frame: texture("Frame_Frosted.jpg"),
-      Redrum: texture("Redrum_Frosted.png"),
+      Floor: texture("floor-frosted.jpg"),
+      Wall: texture("wall-frosted.jpg"),
+      Ceiling: texture("ceiling-frosted.jpg"),
+      Baseboard: texture("baseboard-frosted.jpg"),
+      Door: texture("door-frosted.jpg"),
+      Frame: texture("frame-frosted.jpg"),
+      Redrum: texture("redrum-frosted.png"),
     },
   },
 };

@@ -17,12 +17,12 @@ interface LampType {
 
 const TYPES = {
   ceiling: {
-    model: "/models/Lamp_Ceiling.glb",
+    model: "/models/lamp-ceiling.glb",
     light: { position: [0, -0.17, 0], intensity: 1.2, distance: 6, decay: 1 },
   },
-  wall: { model: "/models/Lamp_Wall.glb" },
+  wall: { model: "/models/lamp-wall.glb" },
   chandelier: {
-    model: "/models/Lamp_Chandelier.glb",
+    model: "/models/lamp-chandelier.glb",
     light: { position: [0, 1.96, 0], intensity: 1, distance: 6, decay: 2 },
   },
 } satisfies Record<string, LampType>;

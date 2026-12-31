@@ -34,7 +34,7 @@ The game has sound, and headphones suit it well.
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org/) 20.19+ or 22.12+ and [pnpm](https://pnpm.io/).
+You need [Node.js](https://nodejs.org/) 22.13+ and [pnpm](https://pnpm.io/) 11.
 
 ```bash
 pnpm install
@@ -48,6 +48,7 @@ Then open the address Vite prints, usually <http://localhost:5173>.
 | `pnpm dev` | Start the dev server |
 | `pnpm build` | Check types and build for production into `dist/` |
 | `pnpm typecheck` | Only check types |
+| `pnpm format` | Format the code with Prettier |
 | `pnpm preview` | Serve the production build locally |
 
 A production build is about 35 MB. The original models in `assets-src/` add about 110 MB to the repository but are not shipped. After changing one, run `pnpm install` and `pnpm optimize` in `tools/` to rebuild the files the game uses.

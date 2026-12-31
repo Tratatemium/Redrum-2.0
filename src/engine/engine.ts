@@ -1,11 +1,6 @@
 import "./lighting-model";
 import gsap from "gsap";
-import {
-  PCFShadowMap,
-  PerspectiveCamera,
-  Scene,
-  WebGLRenderer,
-} from "three";
+import { PCFShadowMap, PerspectiveCamera, Scene, WebGLRenderer } from "three";
 
 const MAX_PIXEL_RATIO = 2;
 /** Longest step the game may take, so that a stall doesn't become a jump. */

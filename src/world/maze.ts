@@ -12,9 +12,9 @@ export class Maze extends Room {
     const { assets, collision } = this.world;
     this.group.position.set(18.099, 0, 0);
     const [hedges, hotel, sky] = await Promise.all([
-      assets.model("/models/maze/Maze.glb"),
-      assets.model("/models/maze/Overlook_hotel.glb"),
-      assets.texture("/images/sky_01.webp"),
+      assets.model("/models/maze/maze.glb"),
+      assets.model("/models/maze/overlook-hotel.glb"),
+      assets.texture("/images/sky.webp"),
     ]);
     this.snow.position.set(10, 5, 1.5);
     const dome = new Mesh(
@@ -23,12 +23,7 @@ export class Maze extends Room {
     );
     dome.position.x = -18.099;
     dome.scale.x = -1;
-    this.group.add(
-      hedges,
-      place(hotel, { position: [0.01, 0, 1.5] }),
-      this.snow,
-      dome,
-    );
+    this.group.add(hedges, place(hotel, { position: [0.01, 0, 1.5] }), this.snow, dome);
     this.group.updateWorldMatrix(true, true);
     this.bounds.setFromObject(hedges);
     collision.add(hedges);

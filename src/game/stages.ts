@@ -12,10 +12,7 @@ export interface Stage {
 export class Stages<Name extends string> {
   private readonly ready: Map<Name, Promise<void>>;
 
-  constructor(
-    stages: [Name, Stage][],
-    warmUp: (gentle: boolean) => Promise<void>,
-  ) {
+  constructor(stages: [Name, Stage][], warmUp: (gentle: boolean) => Promise<void>) {
     this.ready = new Map();
     let previous: Promise<void> | null = null;
     for (const [name, stage] of stages) {

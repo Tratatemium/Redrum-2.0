@@ -13,27 +13,27 @@ import { place, type Placement } from "../engine/transform";
 import { Lamp } from "./lamp";
 import { Room } from "./room";
 
-const model = (name: string) => `/models/room-1/${name}.glb`;
+const model = (name: string) => `/models/token-room/${name}.glb`;
 const STEP = 20; // degrees per click
 
 /** Each token on the table has to match the stone placed in the room. */
 const TOKENS = [
   {
-    symbol: "brick1",
+    symbol: "token-1",
     x: 0.351,
     solution: 100,
     stone: { position: [2.028, 1.448, 1.529], rotation: [90, 90, 0] },
     stoneSymbolTurn: 370,
   },
   {
-    symbol: "brick2",
+    symbol: "token-2",
     x: -0.219,
     solution: 60,
     stone: { position: [1.022, 0.86, 0.731], rotation: [0, -110, 0] },
     stoneSymbolTurn: 330,
   },
   {
-    symbol: "brick3",
+    symbol: "token-3",
     x: -0.788,
     solution: 40,
     stone: { position: [-3.951, 1.2, 3.271], rotation: [90, 90, 0] },
@@ -92,10 +92,10 @@ export class TokenRoom extends Room {
   private async addInterior(): Promise<void> {
     const { assets, collision } = this.world;
     const [interior, candles, ink, inkTrail] = await Promise.all([
-      assets.model(model("room-mesh")),
-      assets.model(model("candles_set")),
+      assets.model(model("room")),
+      assets.model(model("candles-set")),
       assets.model(model("ink")),
-      assets.model(model("ink2")),
+      assets.model(model("ink-trail")),
     ]);
     const room = place(interior, { position: [0, 0, -3.7], rotation: [0, 180, 0] });
     this.group.add(
@@ -129,8 +129,8 @@ export class TokenRoom extends Room {
   private async addVisions(): Promise<void> {
     const { assets } = this.world;
     const [crawler, lurker, ...stains] = await Promise.all([
-      assets.model(model("char")),
-      assets.model(model("char")),
+      assets.model(model("ghost")),
+      assets.model(model("ghost")),
       ...STAINS.map(() => assets.model(model("stains"))),
     ]);
     this.crawler = place(crawler, {
@@ -175,8 +175,8 @@ export class TokenRoom extends Room {
   private async addTable(): Promise<void> {
     const { assets, collision, interaction } = this.world;
     const [tableModel, lampModel] = await Promise.all([
-      assets.model(model("oldTable")),
-      assets.model(model("vintage_lamp")),
+      assets.model(model("old-table")),
+      assets.model(model("vintage-lamp")),
     ]);
     const table = place(tableModel, {
       position: [-3.338, 0.324, -2.217],

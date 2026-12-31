@@ -1,16 +1,10 @@
 import gsap from "gsap";
-import {
-  MathUtils,
-  Mesh,
-  Object3D,
-  SpotLight,
-  type ColorRepresentation,
-} from "three";
+import { MathUtils, Mesh, Object3D, SpotLight, type ColorRepresentation } from "three";
 import { place, type Vec3 } from "../engine/transform";
 import { Lamp } from "./lamp";
 import { Room } from "./room";
 
-const STATUE_MODEL = "/models/room-2/statue.glb";
+const STATUE_MODEL = "/models/statue-room/statue.glb";
 const STEP = 45; // degrees per click
 const SOLVED_ANGLE = 90;
 
@@ -31,6 +25,8 @@ interface SpotOptions {
 
 /** First puzzle: turn the pieces of the statue until they line up. */
 export class StatueRoom extends Room {
+  override readonly ambient = 0.5;
+  override readonly dimsCorridor = true;
   private statueLamp!: Lamp;
   private shadowLight!: SpotLight;
   private angles: number[] = PIECES.map(({ angle }) => angle);
@@ -44,7 +40,7 @@ export class StatueRoom extends Room {
     const statue = place(null, { position: [0, -0.9, 0] });
     this.group.add(statue);
     const [room, base, lamp, ...pieces] = await Promise.all([
-      assets.model("/models/room-2/room.glb"),
+      assets.model("/models/statue-room/room.glb"),
       assets.model(STATUE_MODEL, "statue-bottom"),
       Lamp.create(this, {
         type: "chandelier",

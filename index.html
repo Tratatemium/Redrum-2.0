@@ -1,38 +1,36 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>REDRUM: Escape from Overlook Hotel</title>
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
 
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>REDRUM: Escape from Overlook Hotel</title>
-  <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/src/styles.css">
-  <script type="module" src="/src/main.ts"></script>
-</head>
+  <body>
+    <canvas id="game"></canvas>
+    <button id="displayBtn" class="hidden">Full screen</button>
 
-<body>
-  <canvas id="game"></canvas>
-  <button id="displayBtn" class="hidden">Full screen</button>
-
-  <div id="startScreen">
-    <div class="start-card">
-      <h1>REDRUM</h1>
-      <p class="start-subtitle">Escape from Overlook Hotel</p>
-      <button id="startBtn">START</button>
+    <div id="startScreen">
+      <div class="start-card">
+        <h1>REDRUM</h1>
+        <p class="start-subtitle">Escape from Overlook Hotel</p>
+        <button id="startBtn">START</button>
+      </div>
     </div>
-  </div>
 
-  <div id="endScreen" class="hidden">
-    <div class="end-card">
-      <h1>YOU ESCAPED</h1>
-      <p>
-        The maze is behind you.<br>
-        The cold no longer follows.
-      </p>
+    <div id="endScreen" class="hidden">
+      <div class="end-card">
+        <h1>YOU ESCAPED</h1>
+        <p>
+          The maze is behind you.<br />
+          The cold no longer follows.
+        </p>
 
-      <button id="replayBtn">REPLAY</button>
+        <button id="replayBtn">REPLAY</button>
+      </div>
     </div>
-  </div>
-</body>
-
+  </body>
 </html>

@@ -42,9 +42,8 @@ export class Vr {
   private async addControllers(): Promise<void> {
     if (this.hasControllers) return;
     this.hasControllers = true;
-    const { XRControllerModelFactory } = await import(
-      "three/addons/webxr/XRControllerModelFactory.js"
-    );
+    const { XRControllerModelFactory } =
+      await import("three/addons/webxr/XRControllerModelFactory.js");
     const factory = new XRControllerModelFactory();
     for (const index of [0, 1]) {
       const grip = this.engine.renderer.xr.getControllerGrip(index);

@@ -1,0 +1,6 @@
+dist
+public
+assets-src
+pnpm-lock.yaml
+# Markdown tables read better as written
+*.md
