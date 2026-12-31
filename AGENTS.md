@@ -70,7 +70,7 @@ Each stage ends with a warm-up that uploads its models and compiles its shaders,
 
 ### Assets
 
-`public/models` and the images in `public/images` are generated. Edit the originals in `assets-src/`, then run `pnpm optimize` in `tools/`. To rebuild only some, name them: `pnpm optimize maze/maze.glb sky.png`. Without names it rebuilds everything, and deletes outputs whose original is gone. So never put a file straight into `public/models` or `public/images`. Per-model settings are at the top of `tools/optimize-assets.mjs`. The tools are a separate package so that working on the game doesn't require installing them.
+`public/models` and the images in `public/images` are generated. Edit the originals in `assets-src/`, then run `pnpm optimize` in `tools/`. To rebuild only some, name them: `pnpm optimize maze/maze.glb sky.png`. Without names it rebuilds everything, and deletes outputs whose original is gone. So never put a file straight into `public/models` or `public/images`. Per-model settings are at the top of `tools/optimize-assets.mjs`. One of them, `glowMask`, makes only the pale parts of a texture glow, for the glass of the chandelier. The tools are a separate package so that working on the game doesn't require installing them.
 
 The statue is built by `tools/statue.py` in Blender, from the untouched pieces in `assets-src/statue-original`. Its clothes are new, creased by a cloth simulation. Change the script rather than `statue-*.glb`: the four pieces share one texture, and the script overwrites them.
 
@@ -99,7 +99,7 @@ The statue is built by `tools/statue.py` in Blender, from the untouched pieces i
 
 **Add something to click.** Call `interaction.add(object, onClick)`. It works with a mouse, touch and VR lasers.
 
-**Add a lamp.** Use `Lamp.create(this, { type, look, position })`. Wall lamps glow but have no light source, by design.
+**Add a lamp.** Use `Lamp.create(this, { type, look, position })`. Wall lamps have no light source, by design: a see-through patch on the wall behind them (`halo`) looks like their light. It ends just before the door frames, so keep a new wall lamp at least 0.42 m from a frame or corner.
 
 ## Pitfalls
 
@@ -107,6 +107,7 @@ The statue is built by `tools/statue.py` in Blender, from the untouched pieces i
 - **Shaders are built for an exact number of lights.** A combination that wasn't prepared freezes the game for up to half a second. `lightingViews()` in `room-manager.ts` works out all combinations that doors can cause. Don't add, remove or hide single lights during play; set their intensity to 0.
 - **Set a light's intensity on its `RoomLight`**, not on the three.js light, which `RoomManager` overwrites while fading.
 - **`engine/lighting-model.ts` changes three.js's shaders**, to keep the hotel as dark as it was designed. If the console says it has changed after an upgrade, compare the corridor's brightness.
+- **The maze has no lights or fog.** `moonlight.ts` adds both to its materials instead, because a real moon would shine through the hotel's roof and need its own shaders. Pass new maze models through `addMoonlight()`.
 - **Statue room shadows are only redrawn on request.** Anything new that moves there has to call `redrawShadows()`.
 - **Avoid transmission (real glass) materials.** One of them makes three.js draw the whole scene twice. The asset script strips it.
 - **Don't merge the maze.** It was measured: one merged mesh is about 28% slower than 290 small ones, because nothing off screen can be skipped.
