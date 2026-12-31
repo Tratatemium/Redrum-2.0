@@ -40,6 +40,8 @@ const SETTINGS = {
   "maze/maze.glb": { color: 1254 },
   "maze/overlook-hotel.glb": { color: 4096 },
   "token-room/stains.glb": { color: 2048 },
+  // Seen up close, and its scratches are fine lines
+  "room-key.glb": { detail: 1024 },
   "lamp-chandelier.glb": { triangles: { "*": 12000 } },
   "token-room/old-table.glb": { triangles: { "*": 5000 } },
   "token-room/vintage-lamp.glb": { triangles: { "*": 5000 } },
