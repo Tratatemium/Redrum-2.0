@@ -72,6 +72,8 @@ Each stage ends with a warm-up that uploads its models and compiles its shaders,
 
 `public/models` and the images in `public/images` are generated. Edit the originals in `assets-src/`, then run `pnpm optimize` in `tools/`. To rebuild only some, name them: `pnpm optimize maze/maze.glb sky.png`. Without names it rebuilds everything, and deletes outputs whose original is gone. So never put a file straight into `public/models` or `public/images`. Per-model settings are at the top of `tools/optimize-assets.mjs`. The tools are a separate package so that working on the game doesn't require installing them.
 
+The statue is built by `tools/statue.py` in Blender, from the untouched pieces in `assets-src/statue-original`. Its clothes are new, creased by a cloth simulation. Change the script rather than `statue-*.glb`: the four pieces share one texture, and the script overwrites them.
+
 ## Conventions
 
 - Use `place()` from `engine/transform.ts` to position things. Rotations are in degrees.

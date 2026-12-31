@@ -70,7 +70,16 @@ const SETTINGS = {
 const MERGED = {
   "statue-room/statue.glb": {
     parts: ["statue-head", "statue-torso", "statue-legs", "statue-bottom"],
-    settings: { color: 2048, detail: 1024 },
+    settings: {
+      color: 2048,
+      detail: 1024,
+      triangles: {
+        "statue-head-mesh": 12000,
+        "statue-torso-mesh": 13000,
+        "statue-legs-mesh": 5000,
+        "statue-bottom-mesh": 6000,
+      },
+    },
   },
 };
 
