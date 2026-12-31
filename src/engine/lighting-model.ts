@@ -10,7 +10,9 @@ type Chunk = "lights_fragment_begin" | "lights_physical_pars_fragment";
 
 function remove(chunk: Chunk, code: string, replacement: string): void {
   if (!ShaderChunk[chunk].includes(code)) {
-    console.warn(`lighting-model: ${chunk} has changed, check the corridor's brightness`);
+    console.warn(
+      `lighting-model: ${chunk} has changed, check the corridor's brightness`,
+    );
     return;
   }
   ShaderChunk[chunk] = ShaderChunk[chunk].replace(code, replacement);

@@ -2,15 +2,10 @@ import gsap from "gsap";
 import { Mesh, type AmbientLight } from "three";
 import type { Corridor } from "../world/corridor";
 import type { Room, World } from "../world/room";
-import type { Zone, Zones } from "./zones";
+import { ZONES } from "./places";
+import type { Zones } from "./zones";
 
 export type StageName = "start" | "token-room" | "maze";
-
-const ZONES = {
-  corridorAfterStatue: { center: [5.6, 1.5], size: [0.1, 3] },
-  corridorAfterTokens: { center: [10.5, 0.1], size: [3, 0.1] },
-  mazeEnd: { center: [32.8, -0.5], size: [0.1, 3] },
-} satisfies Record<string, Zone>;
 
 const FROST = "#EAF6FF";
 const wait = async (seconds: number) => {

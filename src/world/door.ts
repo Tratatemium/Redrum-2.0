@@ -1,10 +1,5 @@
 import gsap from "gsap";
-import {
-  Mesh,
-  type MeshStandardMaterial,
-  type Object3D,
-  type Texture,
-} from "three";
+import { Mesh, type MeshStandardMaterial, type Object3D, type Texture } from "three";
 import type { Collider } from "../engine/collision";
 import { place, type Placement } from "../engine/transform";
 import { PLAYER_RADIUS } from "../player/player";
@@ -33,7 +28,7 @@ export class Door {
   private readonly room: Room;
 
   static async create(room: Room, options: DoorOptions): Promise<Door> {
-    const model = await room.world.assets.model("/models/corridor/Door.glb");
+    const model = await room.world.assets.model("/models/corridor/door.glb");
     return new Door(room, options, model);
   }
 

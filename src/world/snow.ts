@@ -1,4 +1,11 @@
-import { BufferAttribute, BufferGeometry, MathUtils, Points, PointsMaterial, Vector3 } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  MathUtils,
+  Points,
+  PointsMaterial,
+  Vector3,
+} from "three";
 import type { Vec3 } from "../engine/transform";
 
 const FALL_SPEED = 1.5; // metres per second

@@ -207,8 +207,7 @@ function outlinesOf(root: Object3D, options: OutlineOptions): Outline[] {
     if (!mesh.isMesh || options.except?.includes(mesh.name)) return;
     const size = new Box3().setFromObject(mesh).getSize(new Vector3());
     const detail =
-      options.detail ??
-      (Math.max(size.x, size.z) <= SOLID_SIZE ? "solid" : "exact");
+      options.detail ?? (Math.max(size.x, size.z) <= SOLID_SIZE ? "solid" : "exact");
     outlines.push(...outlinesOfMesh(mesh, detail));
   });
   return outlines;

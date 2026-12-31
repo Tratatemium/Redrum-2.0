@@ -1,10 +1,4 @@
-import {
-  Group,
-  SRGBColorSpace,
-  Texture,
-  TextureLoader,
-  type Object3D,
-} from "three";
+import { Group, SRGBColorSpace, Texture, TextureLoader, type Object3D } from "three";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";

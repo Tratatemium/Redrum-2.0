@@ -2,6 +2,16 @@
 
 Guidance for coding agents working in this repository. See [README.md](README.md) for what the game is and how to play it.
 
+## Stay close to the original
+
+The game can grow, but it should not drift too far from the original. New work continues its core points, themes and look:
+
+- **Core:** a short first-person escape in the browser or VR. The player explores, solves puzzles by hand, and each solved puzzle opens the next door.
+- **Themes:** the Overlook Hotel from *The Shining*: the twins, "redrum", "Here's Johnny", the hedge maze in the snow. The hotel itself is the threat, and it gets worse as the player progresses: normal, decayed, frosted.
+- **Look and sound:** a dark, realistic hotel with dim lamps, red accents and dark corners. The horror comes from atmosphere, flickering lights, sound and a few brief scares.
+
+When adding something, extend what is there before inventing something new. Ask the user before changing or removing any of the points above, or adding something that doesn't fit them. How the code works is free to change, as long as the game still feels the same.
+
 ## Commands
 
 ```bash
@@ -9,11 +19,12 @@ pnpm install     # use pnpm; the lockfile is pnpm-lock.yaml
 pnpm dev         # dev server
 pnpm typecheck   # strict TypeScript, no output files
 pnpm build       # typecheck, then production build into dist/
+pnpm format      # format everything with Prettier; format:check only reports
 
 cd tools && pnpm install && pnpm optimize   # rebuild public/models from assets-src
 ```
 
-There are no tests, linter or CI. The type checker catches wrong sound, room, look and event names, but not behaviour, so check that in the browser (see [Verifying a change](#verifying-a-change)).
+Run `pnpm format` before committing. There are no tests, linter or CI. The type checker catches wrong sound, room, look and event names, but not behaviour, so check that in the browser (see [Verifying a change](#verifying-a-change)).
 
 ## Architecture
 
@@ -37,13 +48,15 @@ Start reading at `src/game/game.ts`, which connects everything, and `src/game/st
 
 A room never changes another room. It emits an event (`src/game/events.ts`), and the story decides what follows.
 
-Asset folders keep older names: `models/room-2` is the statue room and `models/room-1` the token room.
-
 ### Rooms
 
 Each room extends `Room` (`src/world/room.ts`) and builds itself in `build()`. It receives a `World` with everything it may use: `assets`, `collision`, `events`, `interaction`, `player` and `sounds`. Objects go in `this.group`. Lights go through `this.addLight()`, which keeps them in a separate group.
 
-`RoomManager` draws only what the player could see: the corridor, the current room, and rooms reached through open doors. It lights only the current room and the rooms right behind its open doors, and fades lights in and out.
+`RoomManager` draws only what the player could see: the corridor, the current room, and rooms reached through open doors. It lights only the current room and the rooms right behind its open doors, and fades lights in and out. `rooms.all` is the one list of rooms.
+
+What differs between rooms while the player is inside is a field on `Room`, which a room can override: `footsteps`, `ambient` (brightness) and `dimsCorridor`.
+
+Trigger zones and the places `redrum.goTo()` knows are together in `src/game/places.ts`.
 
 ### Collision
 
@@ -57,14 +70,14 @@ Each stage ends with a warm-up that uploads its models and compiles its shaders,
 
 ### Assets
 
-`public/models` and the images in `public/images` are generated. Edit the originals in `assets-src/`, then run `pnpm optimize` in `tools/`. Per-model settings are at the top of `tools/optimize-assets.mjs`. The tools are a separate package so that working on the game doesn't require installing them.
+`public/models` and the images in `public/images` are generated. Edit the originals in `assets-src/`, then run `pnpm optimize` in `tools/`. To rebuild only some, name them: `pnpm optimize maze/maze.glb sky.png`. Without names it rebuilds everything, and deletes outputs whose original is gone. So never put a file straight into `public/models` or `public/images`. Per-model settings are at the top of `tools/optimize-assets.mjs`. The tools are a separate package so that working on the game doesn't require installing them.
 
 ## Conventions
 
 - Use `place()` from `engine/transform.ts` to position things. Rotations are in degrees.
 - Animate with GSAP. It runs on the game clock, which also keeps it going in VR.
-- File names are kebab-case.
-- Put static files in `public/` and refer to them from the root, such as `/models/Lamp_Wall.glb`.
+- File names are kebab-case, assets included. Name an asset after what it is in the game (`token-1.glb`, not `brick1.glb`), and put what belongs to one room in a folder with that room's name. Names inside a model, such as `Door_M`, stay as they were made.
+- Put static files in `public/` and refer to them from the root, such as `/models/lamp-wall.glb`.
 - `assets.model()` returns a copy that shares geometry and materials with other copies. Clone a material before changing it.
 
 ## Common tasks
@@ -79,7 +92,7 @@ Each stage ends with a warm-up that uploads its models and compiles its shaders,
 2. Create a class in `src/world/` that extends `Room`. In `build()`, set `this.bounds` and add the walls and furniture to `collision`.
 3. Add its door to `corridor.ts`.
 4. In `game.ts`, create the room, pass it to `RoomManager`, set its `door` and load it in a stage.
-5. Add what happens there to `story.ts`.
+5. Add what happens there to `story.ts`, and its trigger zones and debug place to `places.ts`.
 6. Check it with `redrum.reachable()` (see below).
 
 **Add something to click.** Call `interaction.add(object, onClick)`. It works with a mouse, touch and VR lasers.
@@ -101,7 +114,7 @@ Each stage ends with a warm-up that uploads its models and compiles its shaders,
 
 ## Verifying a change
 
-1. Run `pnpm build`.
+1. Run `pnpm format` and `pnpm build`.
 2. Run `pnpm dev`, press START, and check the browser console. It should have no warnings or errors.
 3. Try the part you changed.
 

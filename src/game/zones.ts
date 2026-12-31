@@ -1,7 +1,8 @@
 import { Box2, Vector2 } from "three";
 import type { Player } from "../player/player";
 
-const PLAYER_HALF_WIDTH = 0.15;
+/** How far outside a zone the middle of the player already counts as inside. */
+const MARGIN = 0.15;
 
 /** An area on the floor that does something when the player walks into it. */
 export interface Zone {
@@ -22,7 +23,7 @@ export class Zones {
   entered({ center, size }: Zone): Promise<void> {
     const box = new Box2()
       .setFromCenterAndSize(new Vector2(...center), new Vector2(...size))
-      .expandByScalar(PLAYER_HALF_WIDTH);
+      .expandByScalar(MARGIN);
     return new Promise((resolve) => this.waiting.add({ box, resolve }));
   }
 

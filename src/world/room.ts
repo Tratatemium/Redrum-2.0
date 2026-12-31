@@ -56,6 +56,10 @@ export abstract class Room {
   /** The space in which the player counts as being in this room. */
   readonly bounds = new Box3();
   readonly footsteps: "footsteps-normal" | "footsteps-snow" = "footsteps-normal";
+  /** Brightness of the light that reaches everywhere while the player is here. */
+  readonly ambient: number = 0.05;
+  /** Whether the corridor's lamps shine less far while the player is here. */
+  readonly dimsCorridor: boolean = false;
   /** The door from the corridor. The corridor itself has none. */
   door: Door | null = null;
   /** Whether the player is in this room. */

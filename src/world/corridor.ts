@@ -8,11 +8,7 @@ import {
   type Texture,
 } from "three";
 import { place, type Vec3 } from "../engine/transform";
-import {
-  CORRIDOR_LOOKS,
-  type CorridorLookName,
-  type Surface,
-} from "./corridor-looks";
+import { CORRIDOR_LOOKS, type CorridorLookName, type Surface } from "./corridor-looks";
 import { Door } from "./door";
 import { Lamp } from "./lamp";
 import { Room } from "./room";
@@ -34,8 +30,8 @@ export class Corridor extends Room {
   protected async build(): Promise<void> {
     const { assets, collision } = this.world;
     const [model, twins] = await Promise.all([
-      assets.model("/models/corridor/Corridor_01.glb"),
-      assets.model("/models/corridor/Twins.glb"),
+      assets.model("/models/corridor/corridor.glb"),
+      assets.model("/models/corridor/twins.glb"),
       this.loadLook("normal"),
     ]);
     this.group.add(model);
@@ -146,15 +142,14 @@ export class Corridor extends Room {
     const wall = (position: Vec3, turn: number) =>
       Lamp.create(this, { type: "wall", position, rotation: [0, turn, 0] });
 
-    const [first, second, third, statueLamp, tokenLamp, mazeLamp] =
-      await Promise.all([
-        ceiling(4.5),
-        ceiling(9),
-        ceiling(13.5),
-        wall([3.5, 1.6, 3], 180),
-        wall([9.5, 1.6, 0], 0),
-        wall([18, 1.6, 0.5], -90),
-      ]);
+    const [first, second, third, statueLamp, tokenLamp, mazeLamp] = await Promise.all([
+      ceiling(4.5),
+      ceiling(9),
+      ceiling(13.5),
+      wall([3.5, 1.6, 3], 180),
+      wall([9.5, 1.6, 0], 0),
+      wall([18, 1.6, 0.5], -90),
+    ]);
     this.ceilingLamps = [first, second, third];
     this.twinsLamp = third;
 

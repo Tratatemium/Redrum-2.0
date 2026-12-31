@@ -23,8 +23,8 @@ export class RoomManager {
   private readonly events: Emitter<GameEvents>;
   private readonly player: Player;
   private readonly corridor: Room;
-  /** Order matters where rooms overlap: the first match wins. */
-  private readonly rooms: readonly Room[];
+  /** Corridor first. Order matters where rooms overlap: the first match wins. */
+  readonly all: readonly Room[];
   private readonly levels = new Map<Room, number>();
   private readonly point = new Vector3();
 
@@ -32,10 +32,10 @@ export class RoomManager {
     this.events = world.events;
     this.player = world.player;
     this.corridor = corridor;
-    this.rooms = [corridor, ...sideRooms];
+    this.all = [corridor, ...sideRooms];
     this.active = corridor;
     corridor.isActive = true;
-    for (const room of this.rooms) {
+    for (const room of this.all) {
       const lit = room === corridor;
       this.levels.set(room, Number(lit));
       room.group.visible = lit;
@@ -48,14 +48,14 @@ export class RoomManager {
     this.updateActive();
     this.updateDrawn();
     this.updateLights(dt);
-    for (const room of this.rooms) {
+    for (const room of this.all) {
       if (room.isReady && room.group.visible) room.update(dt);
     }
   }
 
   private updateActive(): void {
     const { x, y } = this.player.position;
-    const next = this.rooms.find(({ bounds, isReady }) => {
+    const next = this.all.find(({ bounds, isReady }) => {
       if (!isReady) return false;
       this.point.set(x, (bounds.min.y + bounds.max.y) / 2, y);
       return bounds.distanceToPoint(this.point) <= MARGIN;
@@ -72,7 +72,7 @@ export class RoomManager {
     const { active, corridor } = this;
     const isAjar = (room: Room) => room.door?.isAjar ?? false;
     const seesCorridor = active === corridor || isAjar(active);
-    for (const room of this.rooms) {
+    for (const room of this.all) {
       const drawn =
         room === corridor || room === active || (seesCorridor && isAjar(room));
       if (drawn === room.group.visible) continue;
@@ -84,7 +84,7 @@ export class RoomManager {
   private updateLights(dt: number): void {
     const { active, corridor } = this;
     const isOpen = (room: Room) => room.door?.isOpen ?? false;
-    for (const room of this.rooms) {
+    for (const room of this.all) {
       const lit =
         room === active ||
         (active === corridor ? isOpen(room) : room === corridor && isOpen(active));
@@ -102,7 +102,7 @@ export class RoomManager {
    * preparing shaders. Call again when a room has loaded.
    */
   lightingViews(shared: Group[]): LightingView[] {
-    const [corridor, ...sideRooms] = this.rooms;
+    const [corridor, ...sideRooms] = this.all;
     const view = (lit: Room[], drawn: Room[]): LightingView => ({
       lights: lit.flatMap((room) => room.lights.map(({ light }) => light)),
       roots: [...shared, ...drawn.map((room) => room.group)],
@@ -113,7 +113,7 @@ export class RoomManager {
     }
     return [
       // In the corridor, or in a room with its door open
-      ...subsets.map((open) => view([corridor, ...open], [...this.rooms])),
+      ...subsets.map((open) => view([corridor, ...open], [...this.all])),
       // In a room with its door closed
       ...sideRooms.map((room) => view([room], [corridor, room])),
     ];
