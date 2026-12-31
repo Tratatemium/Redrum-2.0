@@ -43,9 +43,12 @@ export function addMoonlight(
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
-        vec3 toMoon = normalize((viewMatrix * vec4(moonDirection, 0.0)).xyz);
-        totalEmissiveRadiance = totalEmissiveRadiance * glow
-          + diffuseColor.rgb * moonColor * moon * max(dot(normal, toMoon), 0.0);`,
+        totalEmissiveRadiance *= glow;
+        if (moon > 0.0) { // the flat hotel has no valid normals
+          vec3 toMoon = normalize((viewMatrix * vec4(moonDirection, 0.0)).xyz);
+          totalEmissiveRadiance +=
+            diffuseColor.rgb * moonColor * moon * max(dot(normal, toMoon), 0.0);
+        }`,
       )
       .replace(
         "#include <opaque_fragment>",
