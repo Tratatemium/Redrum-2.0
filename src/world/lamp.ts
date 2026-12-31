@@ -1,8 +1,14 @@
 import gsap from "gsap";
 import {
+  AdditiveBlending,
+  DataTexture,
+  LinearFilter,
+  Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
   PointLight,
+  SRGBColorSpace,
   type ColorRepresentation,
-  type Mesh,
   type MeshStandardMaterial,
   type Object3D,
 } from "three";
@@ -11,7 +17,13 @@ import type { Room, RoomLight } from "./room";
 
 interface LampType {
   model: string;
-  /** Wall lamps glow but have no light source, because lights are expensive. */
+  /** Brightness of the glass, compared to other lamps. */
+  glow?: number;
+  /**
+   * Wall lamps have no light source, because lights are expensive. They have a
+   * patch of light on the wall instead.
+   */
+  halo?: boolean;
   light?: { position: Vec3; intensity: number; distance: number; decay: number };
 }
 
@@ -20,9 +32,10 @@ const TYPES = {
     model: "/models/lamp-ceiling.glb",
     light: { position: [0, -0.17, 0], intensity: 1.2, distance: 6, decay: 1 },
   },
-  wall: { model: "/models/lamp-wall.glb" },
+  wall: { model: "/models/lamp-wall.glb", halo: true },
   chandelier: {
     model: "/models/lamp-chandelier.glb",
+    glow: 0.12,
     light: { position: [0, 1.96, 0], intensity: 1, distance: 6, decay: 2 },
   },
 } satisfies Record<string, LampType>;
@@ -57,6 +70,12 @@ const BURST: [brightness: number | "base", seconds: number][] = [
 ];
 const BURST_SECONDS = BURST.reduce((sum, [, seconds]) => sum + seconds, 0);
 
+/** Narrow enough to end before a door frame or a corner. */
+const HALO_SIZE = [0.84, 1.3] as const;
+const HALO_BRIGHTNESS = 0.06;
+const haloGeometry = new PlaneGeometry(...HALO_SIZE);
+const haloTexture = createHaloTexture();
+
 interface LampOptions extends Placement {
   type: keyof typeof TYPES;
   look?: LampLookName;
@@ -67,6 +86,8 @@ export class Lamp {
   readonly light: RoomLight<PointLight> | null = null;
   private look: LampLook;
   private glass: MeshStandardMaterial | null = null;
+  private readonly halo: MeshBasicMaterial | null = null;
+  private readonly glow: number;
   private readonly intensity: number = 0;
   private flickering: gsap.core.Timeline | null = null;
 
@@ -85,6 +106,18 @@ export class Lamp {
       this.glass = mesh.material = mesh.material.clone();
     });
     const type: LampType = TYPES[options.type];
+    this.glow = type.glow ?? 1;
+    if (type.halo) {
+      this.halo = new MeshBasicMaterial({
+        map: haloTexture,
+        blending: AdditiveBlending,
+        transparent: true,
+        depthWrite: false,
+      });
+      const halo = new Mesh(haloGeometry, this.halo);
+      halo.position.z = 0.005; // just off the wall
+      model.add(halo);
+    }
     if (type.light) {
       const { position, intensity, distance, decay } = type.light;
       const light = new PointLight(0xffffff, intensity, distance, decay);
@@ -142,15 +175,36 @@ export class Lamp {
   }
 
   private apply(look: LampLook, brightness = look.brightness): void {
+    // 1 is the look's normal brightness
+    const share = look.brightness > 0 ? brightness / look.brightness : 0;
     if (this.glass) {
-      this.glass.color.set(look.glass);
+      // With an emissive map, only part of the material is glass
+      if (!this.glass.emissiveMap) this.glass.color.set(look.glass);
       this.glass.emissive.set(look.glass);
-      this.glass.emissiveIntensity =
-        look.glow * (look.brightness > 0 ? brightness / look.brightness : 0);
+      this.glass.emissiveIntensity = look.glow * this.glow * share;
     }
+    this.halo?.color.set(look.light).multiplyScalar(HALO_BRIGHTNESS * brightness);
     if (this.light) {
       this.light.light.color.set(look.light);
       this.light.intensity = this.intensity * brightness;
     }
   }
+}
+
+/** A round patch of light that fades to nothing at the edges. */
+function createHaloTexture(): DataTexture {
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const x = ((i % size) + 0.5) / (size / 2) - 1;
+    const y = (Math.floor(i / size) + 0.5) / (size / 2) - 1;
+    const edge = Math.max(0, 1 - Math.hypot(x, y));
+    data.fill(255 * edge * edge * (3 - 2 * edge), i * 4, i * 4 + 3);
+    data[i * 4 + 3] = 255;
+  }
+  const texture = new DataTexture(data, size, size);
+  texture.colorSpace = SRGBColorSpace; // or the edge would show
+  texture.magFilter = texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
 }
