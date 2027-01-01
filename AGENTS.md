@@ -60,7 +60,7 @@ Trigger zones and the places `redrum.goTo()` knows are together in `src/game/pla
 
 ### Collision
 
-`CollisionWorld` works on a flat plan: the player is a circle, and obstacles are the outlines of the visible geometry between 0.3 and 1.75 m high. There is no navmesh to maintain. `collision.add(object)` takes an object's current shape, so call it after placing the object and updating its world matrix. Small meshes become solid blocks and large ones follow their triangles; `detail` overrides that. Leave out things to step over with `except`.
+`CollisionWorld` works on a flat plan: the player is a circle, and obstacles are the outlines of the visible geometry between 0.3 and 1.75 m high. There is no navmesh to maintain. `collision.add(object)` takes an object's current shape, so call it after placing the object and updating its world matrix. Small meshes become solid blocks and large ones follow their triangles; `detail` overrides that. Leave out things to step over with `except`, and what is above a low opening with `maxHeight`. The token room does this for its nook, where the player ducks by themselves (`player.crouch`).
 
 ### Loading
 
@@ -72,7 +72,7 @@ Each stage ends with a warm-up that uploads its models and compiles its shaders,
 
 `public/models` and the images in `public/images` are generated. Edit the originals in `assets-src/`, then run `pnpm optimize` in `tools/`. To rebuild only some, name them: `pnpm optimize maze/maze.glb sky.png`. Without names it rebuilds everything, and deletes outputs whose original is gone. So never put a file straight into `public/models` or `public/images`. Per-model settings are at the top of `tools/optimize-assets.mjs`. One of them, `glowMask`, makes only the pale parts of a texture glow, for the glass of the chandelier. The tools are a separate package so that working on the game doesn't require installing them.
 
-The statue is built by `tools/statue.py` in Blender, from the untouched pieces in `assets-src/statue-original`. Its clothes are new, creased by a cloth simulation. Change the script rather than `statue-*.glb`: the four pieces share one texture, and the script overwrites them.
+The statue is built by `tools/statue.py` in Blender, from the untouched pieces in `assets-src/statue-original`. Its clothes are new, creased by a cloth simulation. Change the script rather than `statue-*.glb`: the four pieces share one texture, and the script overwrites them. The chimney in the token room is built the same way, by `tools/chimney.py`.
 
 ## Conventions
 
@@ -124,7 +124,7 @@ The statue is built by `tools/statue.py` in Blender, from the untouched pieces i
 `pnpm dev` adds shortcuts to the browser console (`src/game/debug.ts`):
 
 ```js
-redrum.goTo("token-room")   // also: start, statue-room, statue-trigger, token-trigger, maze, ending
+redrum.goTo("token-room")   // also: start, statue-room, statue-trigger, token-nook, token-trigger, maze, ending
 redrum.solve("statue")      // or "tokens"
 redrum.setLook("frosted")   // only the corridor's look
 redrum.flicker()

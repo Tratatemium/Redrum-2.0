@@ -13,7 +13,7 @@ You wake up in a hotel corridor with three doors. Two are locked, marked by a re
 
 1. **Statue room, first door on the right.** Click the head, torso and legs of the statue until all the pieces line up. Each click turns a piece by 45°. This unlocks the second door.
 2. **Back in the corridor.** The lights fail, the twins appear, and the corridor decays.
-3. **Token room, door on the left.** Three stone tokens lie on the table. Click to turn them, 20° at a time, until they match the stones placed around the rooms. From the starting position that takes 5, 3 and 2 clicks for tokens 1, 2 and 3. This unlocks the last door.
+3. **Token room, door on the left.** Three stone tokens lie on the table. Click to turn them, 20° at a time, until they match the stones placed around the rooms. One stone is in the nook behind the low opening, where you duck automatically. From the starting position that takes 5, 3 and 2 clicks for tokens 1, 2 and 3. This unlocks the last door.
 4. **Back in the corridor.** The screen whites out and the corridor freezes over.
 5. **The maze, door at the far end.** Find the way through the snow to reach the ending.
 
