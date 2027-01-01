@@ -120,7 +120,11 @@ export class Lamp implements Flickering {
   private readonly halo: MeshBasicMaterial | null = null;
   /** The lamp's own light on its metal, for lamps without a light source. */
   private readonly shine = new Color();
+  /** Metal whose picture has the glow of the bulb on it. */
+  private readonly glowingMetal: MeshStandardMaterial[] = [];
   private readonly intensity: number = 0;
+  /** How bright it is now, where 1 is normal. */
+  level = 1;
   private flickering: gsap.core.Timeline | null = null;
   private failing: Failing | null = null;
 
@@ -153,6 +157,11 @@ export class Lamp implements Flickering {
         mesh.material = mesh.material.clone();
         addShine(mesh.material, bulb, this.shine, type.ring);
       }
+    }
+    for (const mesh of metal) {
+      if (!mesh.material.emissiveMap) continue;
+      mesh.material = mesh.material.clone();
+      this.glowingMetal.push(mesh.material);
     }
     if (type.halo) {
       this.halo = new MeshBasicMaterial({
@@ -252,12 +261,14 @@ export class Lamp implements Flickering {
   private apply(look: LampLook, brightness = look.brightness): void {
     // 1 is the look's normal brightness
     const share = look.brightness > 0 ? brightness / look.brightness : 0;
+    this.level = share;
     if (this.glass) {
       // Next to its own bulb, the light of other lamps hardly shows on glass
       this.glass.color.set(look.glass).multiplyScalar(look.glow > 0 ? 0.1 : 1);
       this.glass.emissive.set(look.glass);
       this.glass.emissiveIntensity = look.glow * share;
     }
+    for (const metal of this.glowingMetal) metal.emissiveIntensity = share;
     this.halo?.color.set(look.light).multiplyScalar(HALO_BRIGHTNESS * brightness);
     this.shine.set(look.light).multiplyScalar(brightness);
     if (this.light) {

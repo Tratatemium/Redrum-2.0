@@ -96,21 +96,22 @@ const ROT = `
   float small = fine.r;
   float height = vDoorPoint.y - doorFloor;
   float damp = 1.0 - smoothstep(0.1, 1.0, height + 0.9 * (large - 0.5));
-  // About a sixth of it, and more near the floor
+  // Small patches, and more near the floor
   float loose = 0.45 * middle + 0.3 * small + 0.2 * grain.g + 0.16 * (grain.b - 0.5)
-    + 0.06 * damp;
+    + 0.08 * damp;
   float peeled = 0.0;
   if (rot > 0.0) {
     // Wood is orange in the picture, metal is grey
     float most = max(diffuseColor.r, 0.001);
     float isWood = rot * smoothstep(0.3, 0.6, (most - diffuseColor.b) / most);
-    peeled = isWood * smoothstep(0.64, 0.68, loose);
+    peeled = isWood * smoothstep(0.68, 0.74, loose);
 
+    // All of it stays reddish: the lamps are green here, and grey wood would be too
     vec3 rotten = mix(diffuseColor.rgb,
-      dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1)) * vec3(1.15, 1.0, 0.72), 0.5);
-    // The varnish curls up where it ends, and is pale there
-    rotten *= 1.0 + 0.7 * smoothstep(0.6, 0.64, loose);
-    rotten = mix(rotten, vec3(0.105, 0.08, 0.05) * (0.15 + 1.7 * grain.r), peeled * 0.9);
+      dot(diffuseColor.rgb, vec3(0.4, 0.5, 0.1)) * vec3(1.4, 0.9, 0.55), 0.35);
+    // The varnish curls up where it ends, and is a little paler there
+    rotten *= 1.0 + 0.12 * smoothstep(0.63, 0.68, loose);
+    rotten = mix(rotten, vec3(0.075, 0.04, 0.021) * (0.4 + 1.1 * grain.r), peeled * 0.7);
     rotten *= 1.0 - 0.6 * damp * (0.6 + 0.4 * small);
     rotten *= 0.75 + 0.5 * small;
     diffuseColor.rgb = mix(diffuseColor.rgb, rotten, isWood);
@@ -140,8 +141,8 @@ const FINISH = `
 
 const DEPTH = `
   // Bare wood shows its grain the most, varnish and ice fill it
-  float layers = 0.0007 * smoothstep(0.58, 0.64, loose) * rot * isTimber
-    - 0.0016 * peeled + 0.001 * ice;
+  float layers = 0.0005 * smoothstep(0.61, 0.68, loose) * rot * isTimber
+    - 0.001 * peeled + 0.001 * ice;
   float deep = (0.0003 + 0.0006 * peeled) * (1.0 - 0.7 * ice) * isTimber;
   normal = bumped(normal, deep * slope(doorWood, along, grain.r)
     + vec2(dFdx(layers), dFdy(layers)), faceDirection);`;

@@ -18,6 +18,7 @@ const BRIGHTNESS = 0.31;
  * Ice and bare floor in the pattern have little colour, and stay smooth.
  */
 export function addPile(material: MeshStandardMaterial, pile: Texture): void {
+  if (!pile.image) return; // it failed to load, so the floor stays a flat print
   pile.colorSpace = NoColorSpace;
   pile.wrapS = pile.wrapT = RepeatWrapping;
   material.metalness = 0; // wool, so light spreads instead of being reflected

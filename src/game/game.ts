@@ -10,6 +10,7 @@ import { blockLightAtWalls } from "../engine/wall-light";
 import { WarmUp } from "../engine/warm-up";
 import { Player } from "../player/player";
 import { Corridor, DOORWAYS } from "../world/corridor";
+import { Glow } from "../world/glow";
 import { Maze } from "../world/maze";
 import type { World } from "../world/room";
 import { RoomManager } from "../world/room-manager";
@@ -59,14 +60,26 @@ export class Game {
     this.statueRoom = new StatueRoom(world);
     this.tokenRoom = new TokenRoom(world);
     this.maze = new Maze(world);
-    this.ambientLight.intensity = this.corridor.ambient;
     this.rooms = new RoomManager(engine.scene, world, this.corridor, [
       this.maze,
       this.tokenRoom,
       this.statueRoom,
     ]);
+    // The light that reaches everywhere fails with the lamps. Otherwise all but the
+    // walls, which ignore it, would still show in a blackout.
+    let power = 1;
+    const updateAmbient = () => {
+      this.ambientLight.intensity = this.rooms.active.ambient * power;
+    };
+    this.corridor.lamps.push(
+      new Glow((level) => {
+        power = level;
+        updateAmbient();
+      }),
+    );
+    updateAmbient();
     events.on("room-entered", (room) => {
-      this.ambientLight.intensity = room.ambient;
+      updateAmbient();
       this.corridor.setDimmed(room.dimsCorridor);
     });
 
@@ -122,13 +135,23 @@ export class Game {
           "token-room",
           {
             load: () => Promise.all([tokenRoom.load(), corridor.loadLook("decayed")]),
-            after: () => void sounds.preload("music-decayed"),
+            after: () => {
+              void sounds.preload("twins-breathing");
+              void sounds.preload("music-decayed");
+            },
           },
         ],
         [
           "maze",
           {
-            load: () => Promise.all([maze.load(), corridor.loadLook("frosted")]),
+            load: () =>
+              Promise.all([
+                maze.load(),
+                corridor.loadLook("frosted"),
+                assets
+                  .texture("/images/frost.webp")
+                  .then((texture) => player.frost.setPicture(texture)),
+              ]),
             after: () => void sounds.preload("music-frosted"),
           },
         ],

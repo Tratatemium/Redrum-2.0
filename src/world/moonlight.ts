@@ -4,10 +4,14 @@ import { Color, Vector3, type MeshStandardMaterial } from "three";
 // would shine through the hotel's roof, cost time on every pixel in the hotel,
 // and need its own version of every shader. The same goes for real fog.
 
-const uniforms = {
+export const moon = {
   /** Towards the moon: low over the hedges, from the side. */
   moonDirection: { value: new Vector3(-0.45, 0.6, 0.66).normalize() },
   moonColor: { value: new Color(0x9db8e8).multiplyScalar(0.3) },
+};
+
+const uniforms = {
+  ...moon,
   /** Like the sky just above the hedges. */
   mistColor: { value: new Color(0x141d2e) },
 };

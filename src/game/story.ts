@@ -1,5 +1,5 @@
 import gsap from "gsap";
-import { Mesh, type AmbientLight } from "three";
+import { Color, Mesh, Vector3, type AmbientLight } from "three";
 import type { Corridor } from "../world/corridor";
 import type { Room, World } from "../world/room";
 import { ZONES } from "./places";
@@ -8,6 +8,15 @@ import type { Zones } from "./zones";
 export type StageName = "start" | "token-room" | "maze";
 
 const FROST = "#EAF6FF";
+const MOONLIT = "#C6D4E4";
+/** Seconds the twins stay once the player has seen them. */
+const TWINS_STAY = 3;
+/** Metres at which they are gone, before the player can touch them. */
+const TWINS_NEAREST = 2.5;
+/** They only appear when the player is at least this far away, in metres. */
+const TWINS_APPEAR = 3;
+/** Seconds they wait to be seen, or the hotel could stay dark for ever. */
+const TWINS_PATIENCE = 20;
 const wait = async (seconds: number) => {
   await gsap.delayedCall(seconds, () => {});
 };
@@ -55,44 +64,79 @@ export async function playStory(options: StoryOptions): Promise<void> {
 }
 
 /** The lights fail, the twins appear, and the corridor decays. */
-async function decay({ world: { sounds }, corridor, rooms }: StoryOptions) {
+async function decay({ world, corridor, rooms }: StoryOptions) {
+  const { player, sounds } = world;
   sounds.stop("music-normal");
   await flicker(rooms, 2);
   for (const lamp of lampsIn(rooms)) lamp.off();
   sounds.play("drop-to-dark");
   await wait(2);
 
-  corridor.twinsLamp.on();
-  corridor.twins.visible = true;
-  sounds.play("reverse-breath");
-  sounds.play("girl-laugh");
-  await wait(3);
+  const faces = corridor.twins.getWorldPosition(new Vector3()).setY(1.2);
+  const distance = () =>
+    Math.hypot(faces.x - player.position.x, faces.z - player.position.y);
+  const appear = () => {
+    if (corridor.twins.visible || distance() < TWINS_APPEAR) return;
+    corridor.twinsLamp.on();
+    corridor.twins.visible = true;
+  };
+  const areSeen = () =>
+    corridor.twins.visible && corridor.isActive && player.isLookingAt(faces, 25);
+  const areReached = () => corridor.twins.visible && distance() <= TWINS_NEAREST;
 
-  // Everything flickers back on, now showing a different corridor
-  await flicker(rooms, 1);
+  appear();
+  if (!areSeen()) {
+    // The twins wait, and something breathing behind the player makes them turn
+    sounds.playAt("twins-breathing", corridor.twins);
+    let patience = TWINS_PATIENCE;
+    while (patience > 0 && !areSeen() && !areReached()) {
+      await wait(0.1);
+      // Half as long if the player has gone into a room, where it is just dark
+      patience -= corridor.isActive ? 0.1 : 0.2;
+      appear();
+    }
+    sounds.stopAllAt(corridor.twins);
+  }
+  if (areSeen()) {
+    sounds.play("reverse-breath");
+    sounds.playAt("girl-laugh", corridor.twins);
+    for (let seen = 0; seen < TWINS_STAY && !areReached(); seen += 0.1) {
+      await wait(0.1);
+    }
+  }
+
+  // They go after some flickering, or at once if the player gets too near
+  let flickering = true;
+  void flicker(rooms, 1).then(() => (flickering = false));
+  while (flickering && !areReached()) await wait(0.05);
+  for (const lamp of lampsIn(rooms)) lamp.off();
   corridor.twins.visible = false;
-  corridor.setLook("decayed");
+  // The corridor changes in this darkness, so that nobody sees it happen
+  corridor.setLook("decayed"); // also switches its lamps on
+  for (const lamp of lampsIn(rooms)) lamp.off();
+  await wait(0.6);
   await flicker(rooms, 1);
   sounds.play("music-decayed");
 }
 
-/** The view whites out, and the corridor freezes over. */
+/** Ice grows over the player's view, and behind it the corridor freezes. */
 async function freeze({ world, corridor, rooms }: StoryOptions) {
   const { player, sounds } = world;
   sounds.stop("music-decayed");
-  await flicker(rooms, 2);
+  // Two short stutters. Longer flickering has blackouts in it, which would take
+  // away from the ice.
+  await flicker(rooms, 0.4);
+  await flicker(rooms, 0.4);
 
   player.canMove = false;
   sounds.play("freezing");
-  player.screen.setColor(FROST);
-  await player.screen.show(0.4);
+  await player.frost.grow(2);
   corridor.setLook("frosted");
   corridor.revealMaze();
-  await wait(2);
+  await wait(0.7);
   player.canMove = true;
-  void player.screen.hide(0.4);
-
-  await flicker(rooms, 1);
+  void player.frost.melt(2);
+  await wait(1);
   sounds.play("music-frosted");
 }
 
@@ -100,7 +144,7 @@ async function freeze({ world, corridor, rooms }: StoryOptions) {
 async function escape({ world: { player }, corridor, ambientLight }: StoryOptions) {
   const { twins } = corridor;
   player.canMove = false;
-  twins.position.set(35, 0, -0.5);
+  corridor.moveTwinsOutside(35, -0.5);
   twins.visible = true;
 
   const duration = 1.5;
@@ -109,7 +153,10 @@ async function escape({ world: { player }, corridor, ambientLight }: StoryOption
       gsap.fromTo(node.material, { opacity: 0 }, { opacity: 1, duration });
     }
   });
-  gsap.to(ambientLight, { intensity: 1, duration });
+  // The moon does the rest. More light from everywhere would make them look flat,
+  // and the hotel's warm light would bring colour to their faces.
+  gsap.to(ambientLight, { intensity: 0.3, duration });
+  gsap.to(ambientLight.color, { ...new Color(MOONLIT), duration });
   await wait(duration);
 
   player.screen.setColor(FROST);
