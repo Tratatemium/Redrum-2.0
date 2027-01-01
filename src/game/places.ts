@@ -15,6 +15,7 @@ export const PLACES = {
   "statue-room": [4.5, 4, 180],
   "statue-trigger": [5.6, 1.5, -90],
   "token-room": [10.5, -1, 0],
+  "token-nook": [10.5, -8.9, -121], // behind the low opening
   "token-trigger": [10.5, 0.28, 180],
   maze: [19, 1.5, -90],
   ending: [32, -0.5, -90], // just before mazeEnd, to walk into it

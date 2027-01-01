@@ -40,6 +40,8 @@ export interface OutlineOptions {
    * default, small meshes are solid and large ones exact.
    */
   detail?: "solid" | "exact";
+  /** Ignore everything above this height, for openings the player ducks through. */
+  maxHeight?: number;
 }
 
 export class CollisionWorld {
@@ -208,12 +210,16 @@ function outlinesOf(root: Object3D, options: OutlineOptions): Outline[] {
     const size = new Box3().setFromObject(mesh).getSize(new Vector3());
     const detail =
       options.detail ?? (Math.max(size.x, size.z) <= SOLID_SIZE ? "solid" : "exact");
-    outlines.push(...outlinesOfMesh(mesh, detail));
+    outlines.push(...outlinesOfMesh(mesh, detail, options.maxHeight));
   });
   return outlines;
 }
 
-function outlinesOfMesh(mesh: Mesh, detail: "solid" | "exact"): Outline[] {
+function outlinesOfMesh(
+  mesh: Mesh,
+  detail: "solid" | "exact",
+  maxHeight = MAX_HEIGHT,
+): Outline[] {
   const position = mesh.geometry.getAttribute("position");
   const { index } = mesh.geometry;
   const count = index ? index.count : position.count;
@@ -227,7 +233,7 @@ function outlinesOfMesh(mesh: Mesh, detail: "solid" | "exact"): Outline[] {
         .fromBufferAttribute(position, index ? index.getX(i + k) : i + k)
         .applyMatrix4(mesh.matrixWorld);
     }
-    const points = cutToPlayerHeight(corners);
+    const points = cutToPlayerHeight(corners, maxHeight);
     if (points.length === 0) continue;
     if (detail === "solid") {
       for (const [x, z] of points) all.set(`${x.toFixed(2)},${z.toFixed(2)}`, [x, z]);
@@ -243,11 +249,11 @@ function outlinesOfMesh(mesh: Mesh, detail: "solid" | "exact"): Outline[] {
 }
 
 /** The part of a triangle at player height, seen from above. */
-function cutToPlayerHeight(triangle: Vector3[]): [number, number][] {
+function cutToPlayerHeight(triangle: Vector3[], maxHeight: number): [number, number][] {
   let points = triangle.map((p) => [p.x, p.y, p.z]);
   for (const [limit, side] of [
     [MIN_HEIGHT, 1],
-    [MAX_HEIGHT, -1],
+    [maxHeight, -1],
   ]) {
     const kept: number[][] = [];
     points.forEach((a, i) => {

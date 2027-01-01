@@ -1,4 +1,4 @@
-import { Group, Vector2, Vector3 } from "three";
+import { Group, MathUtils, Vector2, Vector3 } from "three";
 import type { CollisionWorld } from "../engine/collision";
 import type { Engine } from "../engine/engine";
 import { Look } from "./look";
@@ -11,7 +11,9 @@ import {
 import { PlayerScreen } from "./screen";
 
 const EYE_HEIGHT = 1.6;
+const CROUCH_HEIGHT = 1.1;
 const WALK_SPEED = 5; // metres per second
+const CROUCH_SPEED = 2;
 const TURN_SPEED = 2; // radians per second, with a stick
 export const PLAYER_RADIUS = 0.25;
 
@@ -30,6 +32,8 @@ export class Player {
   /** Whether the player is getting anywhere, for footsteps. */
   isWalking = false;
   canMove = false;
+  /** From 0, upright, to 1, ducked. In VR players duck themselves. */
+  crouch = 0;
 
   private readonly engine: Engine;
   private readonly collision: CollisionWorld;
@@ -37,6 +41,7 @@ export class Player {
   private readonly stick = new Vector2();
   private readonly head = new Vector3();
   private readonly forward = new Vector3();
+  private readonly toPoint = new Vector3();
   private recentreIn = 0; // frames
 
   constructor(engine: Engine, collision: CollisionWorld) {
@@ -74,6 +79,14 @@ export class Player {
     if (yaw !== undefined) this.look.yaw = (yaw * Math.PI) / 180;
   }
 
+  /** Whether a point is within this many degrees of the middle of the view. */
+  isLookingAt(point: Vector3, degrees: number): boolean {
+    this.updateHead();
+    this.engine.camera.getWorldDirection(this.forward);
+    const angle = this.toPoint.subVectors(point, this.head).angleTo(this.forward);
+    return MathUtils.radToDeg(angle) < degrees;
+  }
+
   update(dt: number): void {
     this.turn(dt);
     this.walk(dt);
@@ -100,6 +113,7 @@ export class Player {
     } else {
       this.rig.rotation.y = yaw;
       camera.rotation.set(pitch, 0, roll);
+      camera.position.y = MathUtils.lerp(EYE_HEIGHT, CROUCH_HEIGHT, this.crouch);
     }
   }
 
@@ -121,7 +135,9 @@ export class Player {
     if (input) {
       this.engine.camera.getWorldDirection(this.forward);
       const yaw = Math.atan2(-this.forward.x, -this.forward.z);
-      this.stick.rotateAround(ORIGIN, -yaw).multiplyScalar(WALK_SPEED * dt);
+      const crouch = this.engine.presenting ? 0 : this.crouch;
+      const speed = MathUtils.lerp(WALK_SPEED, CROUCH_SPEED, crouch);
+      this.stick.rotateAround(ORIGIN, -yaw).multiplyScalar(speed * dt);
       dx = this.stick.x;
       dz = this.stick.y;
     }
