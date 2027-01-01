@@ -11,14 +11,10 @@ import {
 } from "three";
 
 const DISTANCE = 0.5;
-/** Half the size of the plane, large enough for the widest headset. */
-const REACH = 1.4;
-/** Where the edge of the view is taken to be in VR, which has no clear one. */
-const VR_EDGE = 0.55;
 
 /**
  * Ice that grows over the player's view from its edges, and melts again. Like
- * PlayerScreen it is part of the scene, so that it also works in VR.
+ * PlayerScreen it is part of the scene.
  */
 export class Frost {
   private readonly camera: PerspectiveCamera;
@@ -28,7 +24,7 @@ export class Frost {
     /** From 0, no ice, to 1, nothing but ice. */
     amount: { value: 0 },
     /** From the middle to the edges of the plane, and of the view. */
-    plane: { value: new Vector2(REACH, REACH) },
+    plane: { value: new Vector2(1, 1) },
     view: { value: new Vector2(1, 1) },
     thin: { value: new Color("#5f7c92") },
     thick: { value: new Color("#eaf6ff") },
@@ -69,17 +65,12 @@ export class Frost {
     await this.change(0, seconds, "power1.out");
   }
 
-  update(presenting: boolean): void {
+  update(): void {
     if (!this.mesh.visible) return;
     const { plane, view } = this.uniforms;
-    if (presenting) {
-      view.value.setScalar(VR_EDGE);
-      plane.value.setScalar(REACH);
-    } else {
-      const halfHeight = DISTANCE * Math.tan((this.camera.fov * Math.PI) / 360);
-      view.value.set(halfHeight * this.camera.aspect, halfHeight);
-      plane.value.copy(view.value).multiplyScalar(1.02);
-    }
+    const halfHeight = DISTANCE * Math.tan((this.camera.fov * Math.PI) / 360);
+    view.value.set(halfHeight * this.camera.aspect, halfHeight);
+    plane.value.copy(view.value).multiplyScalar(1.02);
   }
 
   private async change(amount: number, duration: number, ease: string): Promise<void> {
@@ -117,7 +108,7 @@ const fragmentShader = /* glsl */ `
     vec2 ice = sRGBTransferOETF(texture2D(map, vec2(along * 0.5, abs(inwards)))).rg;
     // Corners have two cold sides
     ice.r *= mix(0.55, 1.0, smoothstep(0.0, 1.0, fromCorner));
-    // The picture ends in the middle. Outside the view, in VR, all is frozen.
+    // The picture ends in the middle
     ice.r += max(inwards - 1.0, 0.0);
     return inwards < 0.0 ? vec2(0.0, ice.g) : ice;
   }

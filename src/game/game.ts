@@ -5,7 +5,7 @@ import { CollisionWorld } from "../engine/collision";
 import { Engine } from "../engine/engine";
 import { Emitter } from "../engine/events";
 import { Interaction } from "../engine/interaction";
-import { Vr } from "../engine/vr";
+import { MouseLock } from "../engine/mouse-lock";
 import { blockLightAtWalls } from "../engine/wall-light";
 import { WarmUp } from "../engine/warm-up";
 import { Player } from "../player/player";
@@ -26,7 +26,7 @@ import { Zones } from "./zones";
 export class Game {
   readonly engine: Engine;
   readonly world: World;
-  readonly vr: Vr;
+  readonly mouse: MouseLock;
   readonly corridor: Corridor;
   readonly statueRoom: StatueRoom;
   readonly tokenRoom: TokenRoom;
@@ -35,20 +35,23 @@ export class Game {
   private readonly stages: Stages<StageName>;
   private readonly zones: Zones;
   private readonly ambientLight = new AmbientLight(0xddcea7);
+  /** From 0, a blackout, to 1. */
+  private power = 1;
 
   constructor(canvas: HTMLCanvasElement) {
     blockLightAtWalls(DOORWAYS);
     const engine = new Engine(canvas);
     const collision = new CollisionWorld();
-    const player = new Player(engine, collision);
+    const mouse = new MouseLock(canvas);
+    const player = new Player(engine, collision, mouse);
     const events = new Emitter<GameEvents>();
     this.engine = engine;
-    this.vr = new Vr(engine, player.rig);
+    this.mouse = mouse;
     this.world = {
       assets: new Assets(),
       collision,
       events,
-      interaction: new Interaction(engine, player.rig),
+      interaction: new Interaction(engine, mouse),
       player,
       sounds: new Sounds(engine.camera, SOUNDS),
     };
@@ -67,13 +70,12 @@ export class Game {
     ]);
     // The light that reaches everywhere fails with the lamps. Otherwise all but the
     // walls, which ignore it, would still show in a blackout.
-    let power = 1;
     const updateAmbient = () => {
-      this.ambientLight.intensity = this.rooms.active.ambient * power;
+      this.ambientLight.intensity = this.rooms.active.ambient * this.power;
     };
     this.corridor.lamps.push(
       new Glow((level) => {
-        power = level;
+        this.power = level;
         updateAmbient();
       }),
     );
@@ -95,10 +97,9 @@ export class Game {
 
   /** Runs the whole game. Resolves when the player has escaped. */
   async play(): Promise<void> {
-    const { screen } = this.world.player;
     await this.whenLoaded();
-    await screen.hide(0.6);
-    screen.clearPicture();
+    this.mouse.enable();
+    await this.world.player.screen.hide(0.6);
     await playStory({
       world: this.world,
       rooms: this.rooms.all,
@@ -107,16 +108,12 @@ export class Game {
       ambientLight: this.ambientLight,
       whenReady: (stage) => this.stages.whenReady(stage),
     });
-    await this.vr.exit();
+    this.mouse.release();
   }
 
   private load(): Stages<StageName> {
     const { corridor, statueRoom, tokenRoom, maze } = this;
     const { assets, player, sounds } = this.world;
-    void assets
-      .texture("/images/loading.webp")
-      .then((texture) => player.screen.setPicture(texture));
-
     const warmUp = new WarmUp(this.engine);
     return new Stages<StageName>(
       [
@@ -167,6 +164,12 @@ export class Game {
     this.zones.update();
     this.rooms.update(dt);
     interaction.update();
+    // The cursor goes out with the lights, or it would be all there is to see in
+    // a blackout
+    this.engine.renderer.domElement.classList.toggle(
+      "no-cursor",
+      !player.canMove || this.power < 0.2,
+    );
     for (const id of ["footsteps-normal", "footsteps-snow"] as const) {
       sounds.setPlaying(id, player.isWalking && this.rooms.active.footsteps === id);
     }

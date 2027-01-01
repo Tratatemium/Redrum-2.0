@@ -22,8 +22,6 @@ export class Engine {
     });
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = PCFShadowMap;
-    this.renderer.xr.enabled = true;
-    this.renderer.xr.setReferenceSpaceType("local-floor");
     // Front to back only, without grouping by material. The GPU then skips
     // more hidden pixels, which matter most here because of the many lights.
     this.renderer.setOpaqueSort(
@@ -33,15 +31,9 @@ export class Engine {
 
     this.resize();
     window.addEventListener("resize", () => this.resize());
-    this.renderer.xr.addEventListener("sessionend", () => this.resize());
 
-    // Animations run on the game clock instead of the browser's own animation
-    // frames, which stop while a headset is presenting.
+    // Animations run on the game clock, so that they stall together with the game
     gsap.ticker.remove(gsap.updateRoot);
-  }
-
-  get presenting(): boolean {
-    return this.renderer.xr.isPresenting;
   }
 
   start(update: (dt: number) => void): void {
@@ -57,9 +49,7 @@ export class Engine {
   }
 
   private resize(): void {
-    if (this.presenting) return; // the headset decides
     const { innerWidth: width, innerHeight: height } = window;
-    this.camera.fov = 80; // three.js replaces it while in VR
     this.camera.aspect = width / Math.max(height, 1);
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));

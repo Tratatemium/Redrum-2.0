@@ -1,18 +1,12 @@
 import gsap from "gsap";
-import {
-  Mesh,
-  MeshBasicMaterial,
-  PlaneGeometry,
-  type PerspectiveCamera,
-  type Texture,
-} from "three";
+import { Mesh, MeshBasicMaterial, PlaneGeometry, type PerspectiveCamera } from "three";
 
 const DISTANCE = 0.5;
 const SIZE = 2;
 
 /**
  * Covers the player's whole view, for loading and fades. It is part of the
- * scene, not of the page, so that it also works in VR.
+ * scene, not of the page.
  */
 export class PlayerScreen {
   private readonly camera: PerspectiveCamera;
@@ -33,18 +27,6 @@ export class PlayerScreen {
     this.mesh.renderOrder = 1e5;
     this.mesh.frustumCulled = false;
     camera.add(this.mesh);
-  }
-
-  /** Show a picture instead of a plain colour. */
-  setPicture(texture: Texture): void {
-    this.mesh.material.map = texture;
-    this.setColor("#ffffff");
-    this.mesh.material.needsUpdate = true;
-  }
-
-  clearPicture(): void {
-    this.mesh.material.map = null;
-    this.mesh.material.needsUpdate = true;
   }
 
   setColor(color: string): void {

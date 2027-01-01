@@ -1,141 +1,108 @@
-import {
-  BufferGeometry,
-  Line,
-  LineBasicMaterial,
-  Raycaster,
-  Vector2,
-  Vector3,
-  type Group,
-  type Object3D,
-  type XRTargetRaySpace,
-} from "three";
+import { Raycaster, Vector2, type Mesh, type Object3D } from "three";
 import type { Engine } from "./engine";
+import type { MouseLock } from "./mouse-lock";
 
-/** A press that moves further than this many pixels is a look, not a click. */
-const CLICK_SLOP = 10;
-const LASER_LENGTH = 10;
+/** A touch or drag that moves further than this many pixels is a look. */
+const TAP_SLOP = 10;
+/** How far the player can use things, in metres. */
+const REACH = 6;
+const CENTRE = new Vector2(0, 0);
 
-interface Laser {
-  controller: XRTargetRaySpace;
-  line: Line;
-  pressed: Object3D | null;
-}
-
-/** Lets the player click objects with a mouse, a finger or a VR controller. */
+/**
+ * Lets the player use objects: with a mouse what is in the middle of the view,
+ * with a finger what it taps. A mouse that the browser keeps works like a finger.
+ */
 export class Interaction {
   private readonly engine: Engine;
+  private readonly mouse: MouseLock;
   private readonly targets = new Map<Object3D, () => void>();
   private readonly raycaster = new Raycaster();
+  /** Where the finger, or a mouse that isn't held, was last. */
   private readonly pointer = new Vector2();
-  private hovering = false; // whether a mouse is over the canvas
   private press: { target: Object3D | null; x: number; y: number } | null = null;
-  private lasers: Laser[] = [];
 
-  constructor(engine: Engine, rig: Group) {
+  constructor(engine: Engine, mouse: MouseLock) {
     this.engine = engine;
+    this.mouse = mouse;
+    this.raycaster.far = REACH;
     this.listen(engine.renderer.domElement);
-    this.addLasers(rig);
   }
 
   add(object: Object3D, onClick: () => void): void {
     this.targets.set(object, onClick);
   }
 
+  /** Marks the canvas while the cursor is on something to use. */
   update(): void {
-    const { domElement } = this.engine.renderer;
-    if (this.engine.presenting) {
-      for (const laser of this.lasers) this.aim(laser);
-      return;
-    }
-    const target = this.hovering && !this.press ? this.pickAtPointer() : null;
-    domElement.classList.toggle("over-target", target !== null);
+    const { active, mustDrag } = this.mouse;
+    const isOver =
+      (active || mustDrag) && this.pick(active ? CENTRE : this.pointer) !== null;
+    this.engine.renderer.domElement.classList.toggle("over-target", isOver);
   }
 
   private listen(canvas: HTMLCanvasElement): void {
-    const track = (event: PointerEvent) => {
-      this.pointer.set(
-        (event.offsetX / canvas.clientWidth) * 2 - 1,
-        1 - (event.offsetY / canvas.clientHeight) * 2,
-      );
-      this.hovering = event.pointerType === "mouse";
-    };
     canvas.addEventListener("pointermove", (event) => {
-      if (event.isPrimary) track(event);
+      if (event.isPrimary && this.mouse.mustDrag) this.track(event);
     });
-    canvas.addEventListener("pointerleave", () => (this.hovering = false));
-    canvas.addEventListener("pointercancel", () => (this.press = null));
     canvas.addEventListener("pointerdown", (event) => {
       if (!event.isPrimary || event.button !== 0) return;
-      track(event);
-      const target = this.pickAtPointer();
+      if (event.pointerType === "mouse" && !this.mouse.mustDrag) {
+        // At once, because the view may have turned by the time of the release.
+        // A click that only takes hold of the mouse doesn't use anything.
+        if (this.mouse.active) this.use(this.pick(CENTRE));
+        return;
+      }
+      const target = this.pickAtPointer(event);
       this.press = { target, x: event.clientX, y: event.clientY };
     });
+    canvas.addEventListener("pointercancel", () => (this.press = null));
     canvas.addEventListener("pointerup", (event) => {
       const { press } = this;
       if (!event.isPrimary || !press) return;
       this.press = null;
       const moved = Math.hypot(event.clientX - press.x, event.clientY - press.y);
-      if (moved > CLICK_SLOP || !press.target) return;
-      track(event);
-      if (this.pickAtPointer() === press.target) this.targets.get(press.target)?.();
+      if (moved > TAP_SLOP || !press.target) return;
+      if (this.pickAtPointer(event) === press.target) this.use(press.target);
     });
   }
 
-  private addLasers(rig: Group): void {
-    const geometry = new BufferGeometry().setFromPoints([
-      new Vector3(),
-      new Vector3(0, 0, -1),
-    ]);
-    const material = new LineBasicMaterial({
-      color: 0xc0000c,
-      transparent: true,
-      opacity: 0.6,
-    });
-    for (const index of [0, 1]) {
-      const controller = this.engine.renderer.xr.getController(index);
-      const line = new Line(geometry, material);
-      line.frustumCulled = false;
-      controller.add(line);
-      rig.add(controller);
-      const laser: Laser = { controller, line, pressed: null };
-      this.lasers.push(laser);
-      controller.addEventListener("selectstart", () => {
-        laser.pressed = this.aim(laser);
-      });
-      controller.addEventListener("selectend", () => {
-        const { pressed } = laser;
-        laser.pressed = null;
-        if (pressed && this.aim(laser) === pressed) this.targets.get(pressed)?.();
-      });
-    }
+  private use(target: Object3D | null): void {
+    if (target) this.targets.get(target)?.();
   }
 
-  /** Point the ray along the laser, shorten the line to what it hits. */
-  private aim({ controller, line }: Laser): Object3D | null {
-    const { ray } = this.raycaster;
-    controller.updateWorldMatrix(true, false);
-    ray.origin.setFromMatrixPosition(controller.matrixWorld);
-    ray.direction.set(0, 0, -1).transformDirection(controller.matrixWorld);
-    this.raycaster.far = LASER_LENGTH;
-    const hit = this.pick();
-    line.scale.z = hit?.distance ?? LASER_LENGTH;
-    return hit?.target ?? null;
+  private pickAtPointer(event: PointerEvent): Object3D | null {
+    this.track(event);
+    return this.pick(this.pointer);
   }
 
-  private pickAtPointer(): Object3D | null {
-    this.raycaster.setFromCamera(this.pointer, this.engine.camera);
-    this.raycaster.far = Infinity;
-    return this.pick()?.target ?? null;
+  private track({ offsetX, offsetY }: PointerEvent): void {
+    const { clientWidth, clientHeight } = this.engine.renderer.domElement;
+    this.pointer.set((offsetX / clientWidth) * 2 - 1, 1 - (offsetY / clientHeight) * 2);
   }
 
-  private pick(): { target: Object3D; distance: number } | null {
+  /** What is at a point of the view, from -1 to 1 in both directions. */
+  private pick(point: Vector2): Object3D | null {
+    this.raycaster.setFromCamera(point, this.engine.camera);
     // three.js also hits hidden objects, so leave those out
     const candidates = [...this.targets.keys()].filter(isShown);
     const [hit] = this.raycaster.intersectObjects(candidates, true);
-    if (!hit) return null;
+    if (!hit || this.isHidden(hit.distance)) return null;
     let node: Object3D | null = hit.object;
     while (node && !this.targets.has(node)) node = node.parent;
-    return node && { target: node, distance: hit.distance };
+    return node;
+  }
+
+  /** Whether something solid, such as a wall, is nearer along the same ray. */
+  private isHidden(distance: number): boolean {
+    const solid: Object3D[] = [];
+    this.engine.scene.traverseVisible((node) => {
+      const { isMesh, material } = node as Mesh;
+      if (isMesh && ![material].flat().some((m) => m.transparent)) solid.push(node);
+    });
+    this.raycaster.far = distance - 0.02;
+    const isHidden = this.raycaster.intersectObjects(solid, false).length > 0;
+    this.raycaster.far = REACH;
+    return isHidden;
   }
 }
 
