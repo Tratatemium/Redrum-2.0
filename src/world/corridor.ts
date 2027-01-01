@@ -8,12 +8,29 @@ import {
   type Texture,
 } from "three";
 import { place, type Vec3 } from "../engine/transform";
+import type { Doorway } from "../engine/wall-light";
+import { Brass } from "./brass";
+import { addPile } from "./carpet";
 import { CORRIDOR_LOOKS, type CorridorLookName, type Surface } from "./corridor-looks";
 import { Door } from "./door";
 import { Lamp } from "./lamp";
+import { layPicture, makeEndless, Plaster, type PlasterSurface } from "./plaster";
 import { Room } from "./room";
+import { DoorWood } from "./door-wood";
+import { Woodwork } from "./woodwork";
 
-const MODEL_SURFACES = ["Floor", "Wall", "Ceiling", "Baseboard"] as const;
+const PLASTERED = ["Wall", "Ceiling"] as const;
+const MODEL_SURFACES = ["Floor", "Wall", "Ceiling"] as const;
+
+/**
+ * Where light gets out of the corridor. Each wall is between the surfaces of the
+ * corridor and of the room behind it.
+ */
+export const DOORWAYS: readonly Doorway[] = [
+  { axis: "z", wall: 3.03, from: 4.11, to: 4.97, height: 1.98 }, // statue room
+  { axis: "z", wall: -0.03, from: 10.03, to: 10.89, height: 1.98 }, // token room
+  { axis: "x", wall: 18.04, from: 1.03, to: 1.89, height: 1.98 }, // maze
+];
 
 /** The hub that every other room opens onto. */
 export class Corridor extends Room {
@@ -25,13 +42,21 @@ export class Corridor extends Room {
   private ceilingLamps: Lamp[] = [];
   private materials = new Map<Surface, MeshStandardMaterial[]>();
   private textures = new Map<CorridorLookName, Record<Surface, Texture>>();
+  private reliefs = new Map<CorridorLookName, Record<PlasterSurface, Texture>>();
   private mazeCover!: Mesh;
+  private brass!: Brass;
+  private plaster!: Plaster;
+  private woodwork!: Woodwork;
+  private doorWood!: DoorWood;
 
   protected async build(): Promise<void> {
     const { assets, collision } = this.world;
-    const [model, twins] = await Promise.all([
+    const [model, twins, pile, wear, wood] = await Promise.all([
       assets.model("/models/corridor/corridor.glb"),
       assets.model("/models/corridor/twins.glb"),
+      assets.texture("/images/corridor/pile.webp", { anisotropy: 8 }),
+      assets.texture("/images/corridor/brass-wear.webp", { anisotropy: 8 }),
+      assets.texture("/images/corridor/woodwork.webp", { anisotropy: 8 }),
       this.loadLook("normal"),
     ]);
     this.group.add(model);
@@ -39,6 +64,21 @@ export class Corridor extends Room {
     this.bounds.setFromObject(model);
     collision.add(model, { detail: "exact" });
     this.separateMaterials(model);
+    for (const floor of this.materials.get("Floor") ?? []) addPile(floor, pile);
+    this.plaster = new Plaster(wear);
+    for (const surface of PLASTERED) {
+      for (const material of this.materials.get(surface) ?? []) {
+        this.plaster.treat(material, surface);
+      }
+    }
+
+    this.woodwork = new Woodwork(wood);
+    model.traverse((node) => {
+      if (node instanceof Mesh && node.name.startsWith("Baseboard")) {
+        this.woodwork.treatBaseboard(node);
+      }
+    });
+    this.group.add(this.woodwork.createCornice([18, 3, 3]));
 
     twins.traverse((node) => {
       // Prepared for the ending, where they fade in
@@ -49,12 +89,26 @@ export class Corridor extends Room {
     this.group.add(this.twins, this.createWriting());
 
     await this.addLampsAndDoors();
+    this.brass = new Brass(wear);
+    this.brass.age(this.group);
+    this.doorWood = new DoorWood(wood, wear);
+    this.group.traverse((node) => {
+      if (!(node instanceof Mesh)) return;
+      if (node.name === "Door_M") this.doorWood.treat(node, -0.99);
+      if (node.name === "Frame") this.doorWood.treat(node, 0, 1.99);
+    });
     this.setLook("normal");
   }
 
   /** Fetch the textures of a look, so that setLook() can switch to it. */
   async loadLook(name: CorridorLookName): Promise<void> {
-    const { textures } = CORRIDOR_LOOKS[name];
+    const { textures, relief } = CORRIDOR_LOOKS[name];
+    const [wall, ceiling] = await Promise.all(
+      PLASTERED.map((surface) =>
+        this.world.assets.texture(relief[surface], { flipY: true, anisotropy: 8 }),
+      ),
+    );
+    this.reliefs.set(name, { Wall: wall, Ceiling: ceiling });
     const loaded = await Promise.all(
       Object.entries(textures).map(async ([surface, url]) => {
         const isDoor = surface === "Door" || surface === "Frame";
@@ -62,26 +116,46 @@ export class Corridor extends Room {
         return [surface, await this.world.assets.texture(url, options)];
       }),
     );
-    this.textures.set(name, Object.fromEntries(loaded));
+    const all = Object.fromEntries(loaded) as Record<Surface, Texture>;
+    for (const surface of PLASTERED) {
+      makeEndless(all[surface], false);
+      makeEndless(this.reliefs.get(name)![surface], true);
+    }
+    this.textures.set(name, all);
   }
 
   setLook(name: CorridorLookName): void {
     const textures = this.textures.get(name);
     if (!textures) throw new Error(`corridor: look "${name}" is not loaded`);
-    const { lamp } = CORRIDOR_LOOKS[name];
+    const { lamp, failing, carpet, brass, plaster, wood, rot } = CORRIDOR_LOOKS[name];
+    this.plaster.setLook(plaster);
+    this.brass.setLook(brass);
+    this.woodwork.setLook(wood);
+    this.doorWood.setLook({ rot, frost: wood.frost });
     for (const [surface, materials] of this.materials) {
       for (const material of materials) {
         // Only the first texture changes the shader. Later swaps keep the ones
         // that were prepared ahead of time.
         if (!material.map) material.needsUpdate = true;
         material.map = textures[surface];
+        if (surface === "Wall" || surface === "Ceiling") {
+          // A file that failed is an empty texture, which would turn the wall black
+          const relief = this.reliefs.get(name)![surface];
+          const normalMap = relief.image ? relief : null;
+          if (!material.normalMap !== !normalMap) material.needsUpdate = true;
+          material.normalMap = normalMap;
+        }
         if (surface === "Redrum") material.emissiveMap = textures[surface];
       }
+    }
+    for (const floor of this.materials.get("Floor") ?? []) {
+      floor.color.setScalar(carpet);
     }
     for (const door of Object.values(this.doors)) {
       door.setLook(textures.Door, textures.Frame, lamp);
     }
     for (const ceilingLamp of this.ceilingLamps) ceilingLamp.setLook(lamp);
+    this.ceilingLamps[1].setFailing(failing);
   }
 
   /** Keep the corridor's light from shining far into the statue room. */
@@ -118,6 +192,7 @@ export class Corridor extends Room {
         this.materials.set(surface, [...(this.materials.get(surface) ?? []), copy]);
       }
       node.material = copy;
+      if (surface === "Wall" || surface === "Ceiling") layPicture(node, surface);
     });
   }
 
@@ -156,12 +231,19 @@ export class Corridor extends Room {
     const [statueRoom, tokenRoom, maze] = await Promise.all([
       Door.create(this, {
         lamp: statueLamp,
+        plate: "plate-416",
         position: [6, 0, 3],
         rotation: [0, 180, 0],
       }),
-      Door.create(this, { lamp: tokenLamp, locked: true, position: [9, 0, 0] }),
+      Door.create(this, {
+        lamp: tokenLamp,
+        plate: "plate-417",
+        locked: true,
+        position: [9, 0, 0],
+      }),
       Door.create(this, {
         lamp: mazeLamp,
+        plate: "plate-exit",
         locked: true,
         position: [18, 0, 0],
         rotation: [0, -90, 0],

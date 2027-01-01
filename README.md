@@ -51,24 +51,24 @@ Then open the address Vite prints, usually <http://localhost:5173>.
 | `pnpm format` | Format the code with Prettier |
 | `pnpm preview` | Serve the production build locally |
 
-A production build is about 35 MB. The original models in `assets-src/` add about 110 MB to the repository but are not shipped. After changing one, run `pnpm install` and `pnpm optimize` in `tools/` to rebuild the files the game uses.
+A production build is about 38 MB. The original models and images in `assets-src/` add about 145 MB to the repository but are not shipped. After changing one, run `pnpm install` and `pnpm optimize` in `tools/` to rebuild the files the game uses.
 
 To play in a headset, serve the game over HTTPS. Browsers only allow WebXR on secure pages, and `localhost` only counts as secure on the computer running the server.
 
 ## Project structure
 
 ```text
-index.html          Canvas, start and end screens
+index.html          Canvas, and the opening, loading and ending cards
 src/
   main.ts           Starts the game
   engine/           Rendering, loading, sound, collision, clicking, VR
   player/           Looking, walking, the overlay for fades
-  world/            The rooms and what is in them: doors, lamps, snow
+  world/            The rooms and what is in them: doors, lamps, fire, snow
   game/             The story from start to end, trigger zones, sound list
-  ui/               Start and end screens
+  ui/               Connects the cards to the game
 public/             Models, textures, images and audio, served as they are
 assets-src/         Original models and images, before optimisation
-tools/              Script that builds public/models from assets-src
+tools/              Scripts that make models, pictures and sounds, and optimise them
 ```
 
 For how the pieces communicate, conventions and common pitfalls, see [AGENTS.md](AGENTS.md). It is written for coding agents but is just as useful to people.
@@ -82,4 +82,4 @@ For how the pieces communicate, conventions and common pitfalls, see [AGENTS.md]
 
 ## Credits
 
-Redrum was made by Vladislav Zhuravskii, vickhoff and bohlini.
+Redrum was made by [Julia Bohlin](https://github.com/bohlini), [Vladislav Zhuravskii](https://github.com/Tratatemium) and [David Vickhoff](https://github.com/vickhoff).

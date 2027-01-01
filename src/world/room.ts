@@ -8,7 +8,7 @@ import type { GameEvents } from "../game/events";
 import type { GameSounds } from "../game/sounds";
 import type { Player } from "../player/player";
 import type { Door } from "./door";
-import type { Lamp } from "./lamp";
+import type { Flickering } from "./glow";
 
 /** Everything a room may use. */
 export interface World {
@@ -52,7 +52,8 @@ export abstract class Room {
   /** Lights are kept apart, because they are switched separately. */
   readonly lightGroup = new Group();
   readonly lights: RoomLight[] = [];
-  readonly lamps: Lamp[] = [];
+  /** Everything that fails when the hotel's lights do. */
+  readonly lamps: Flickering[] = [];
   /** The space in which the player counts as being in this room. */
   readonly bounds = new Box3();
   readonly footsteps: "footsteps-normal" | "footsteps-snow" = "footsteps-normal";

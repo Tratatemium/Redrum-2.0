@@ -14,6 +14,8 @@ export const SOUNDS = {
   "stone-heavy": { url: "/audio/stone/stone-heavy.mp3" },
   "token-turn": { url: "/audio/stone/token-turn.mp3" },
   "heres-johnny": { url: "/audio/statue-room/heres-johnny.mp3" },
+  knock: { url: "/audio/statue-room/knock.wav", volume: 0.8 },
+  rustle: { url: "/audio/statue-room/rustle.wav", volume: 0.5 },
   lurker: { url: "/audio/token-room/lurker.mp3" },
   electrical: { url: "/audio/transition/electrical.mp3" },
   "drop-to-dark": { url: "/audio/transition/drop-to-dark.mp3" },

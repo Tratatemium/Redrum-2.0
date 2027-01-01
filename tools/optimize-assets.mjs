@@ -42,14 +42,12 @@ const SETTINGS = {
   "token-room/stains.glb": { color: 2048 },
   // Seen up close, and its scratches are fine lines
   "room-key.glb": { detail: 1024 },
-  "lamp-chandelier.glb": {
-    triangles: { "*": 12000 },
-    // One mesh with one material, so its pale glass is told from the dark metal
-    // by brightness. src/world/lamp.ts finds the glass by the material's name.
-    glowMask: { material: "Material_0", rename: "lamp_glass", from: 140, to: 185 },
-  },
+  // Smoothed by tools/lamps.py, which makes more triangles than it takes
+  "lamp-ceiling.glb": { triangles: { "*": 9000 } },
   "token-room/old-table.glb": { triangles: { "*": 5000 } },
   "token-room/vintage-lamp.glb": { triangles: { "*": 5000 } },
+  // Wood grain is fine lines
+  "statue-room/interior.glb": { color: 2048, detail: 1024 },
   "statue-room/room.glb": {
     triangles: { "Floor lamp model": 8000 },
   },
@@ -189,21 +187,6 @@ function removeTransmission(document) {
   }
 }
 
-/** Let only the light parts of a material's texture glow. */
-async function addGlowMask(document, { material: name, rename, from, to }) {
-  const material = document
-    .getRoot()
-    .listMaterials()
-    .find((candidate) => candidate.getName() === name);
-  const image = await sharp(material.getBaseColorTexture().getImage())
-    .greyscale()
-    .linear(255 / (to - from), (-255 * from) / (to - from))
-    .png()
-    .toBuffer();
-  const mask = document.createTexture("glow").setImage(image).setMimeType("image/png");
-  material.setName(rename).setEmissiveTexture(mask).setEmissiveFactor([1, 1, 1]);
-}
-
 async function shrinkTextures(document, { color, detail }) {
   await Promise.all(
     document
@@ -237,7 +220,6 @@ async function optimize(document, output, overrides = {}) {
     }
   }
   if (settings.triangles) reduceTriangles(document, settings);
-  if (settings.glowMask) await addGlowMask(document, settings.glowMask);
 
   await document.transform(dedup());
   // keepAttributes: some textures are only added at runtime and need the UVs
