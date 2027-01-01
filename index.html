@@ -11,10 +11,16 @@
 
   <body>
     <canvas id="game"></canvas>
+    <!-- In the middle of the view: the cards' diamond, and around it a hexagon from
+         the corridor's carpet, which opens over things to use -->
+    <svg id="cursor" viewBox="-20 -20 40 40" aria-hidden="true">
+      <path class="frame" d="M0-14 12-7V7L0 14-12 7V-7z" />
+      <path class="diamond" d="M0-4 4 0 0 4-4 0z" />
+    </svg>
+    <p id="mouseHint">Click to return to the hotel</p>
     <button id="displayBtn" class="hidden">Full screen</button>
 
-    <!-- The same card three times: at night, while loading, and frozen over.
-         tools/cards.mjs draws the loading card once more, for headsets. -->
+    <!-- The same card three times: at night, while loading, and frozen over -->
     <div id="startScreen" class="screen">
       <div class="card">
         <h1 class="title" aria-label="Redrum">RED<span class="mirrored">R</span>UM</h1>
@@ -25,13 +31,10 @@
           <button id="startBtn" class="card-button">START</button>
           <p class="controls for-mouse">
             <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;
-            <b>drag</b> look &nbsp; <b>click</b> use
+            <b>mouse</b> look &nbsp; <b>click</b> use
           </p>
           <p class="controls for-touch">
             <b>hold</b> walk &nbsp; <b>drag</b> look &nbsp; <b>tap</b> use
-          </p>
-          <p class="controls for-vr">
-            <b>left stick</b> walk &nbsp; <b>trigger</b> use
           </p>
         </div>
 

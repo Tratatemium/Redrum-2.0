@@ -10,17 +10,93 @@ body {
   display: block;
   width: 100%;
   height: 100%;
-  cursor: grab;
   touch-action: none;
   user-select: none;
 }
 
-#game.over-target {
+#game.mouse-held {
+  cursor: none;
+}
+
+#game.mouse-free,
+#game.mouse-drag.over-target {
   cursor: pointer;
 }
 
-#game.looking {
-  cursor: grabbing;
+#game.mouse-drag:not(.over-target) {
+  cursor: grab;
+}
+
+/* The cursor and the hint react to what engine/ and game.ts say about the canvas */
+
+#cursor {
+  position: fixed;
+  inset: calc(50% - 20px) auto auto calc(50% - 20px);
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgb(0 0 0 / 0.6));
+  transition: opacity 0.15s;
+}
+
+#game.mouse-held:not(.no-cursor) ~ #cursor {
+  opacity: 1;
+}
+
+#cursor path {
+  transition:
+    transform 0.18s ease-out,
+    opacity 0.18s,
+    fill 0.18s;
+}
+
+/* Red, or it would be one more snowflake in the maze, with a pale edge for the
+   red room */
+#cursor .diamond {
+  fill: #b5141c;
+  stroke: #c9d7e2;
+  stroke-width: 1;
+  opacity: 0.8;
+}
+
+#cursor .frame {
+  fill: none;
+  stroke: #d3222b;
+  stroke-width: 1.5;
+  opacity: 0;
+  transform: scale(0.4) rotate(30deg);
+}
+
+#game.over-target ~ #cursor .diamond {
+  fill: #e0262f;
+  opacity: 1;
+}
+
+#game.over-target ~ #cursor .frame {
+  opacity: 1;
+  transform: none;
+}
+
+#mouseHint {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  margin: 0;
+  padding: 0.8em 1.6em;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0;
+  border: 1px solid #4d6373;
+  background: rgb(3 6 10 / 0.82);
+  color: #c9d7e2;
+  font-family: Georgia, serif;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+#game.mouse-free ~ #mouseHint {
+  opacity: 1;
+  transition: opacity 0.3s 0.2s;
 }
 
 .hidden {
@@ -39,7 +115,8 @@ body {
   cursor: pointer;
 }
 
-:fullscreen #displayBtn {
+:fullscreen #displayBtn,
+#game.mouse-held ~ #displayBtn {
   display: none;
 }
 
@@ -252,14 +329,8 @@ body {
   line-height: 1.5;
 }
 
-.for-touch,
-.for-vr,
-.vr .for-mouse {
+.for-touch {
   display: none;
-}
-
-.vr .for-vr {
-  display: block;
 }
 
 @media (hover: none) and (pointer: coarse) {
@@ -267,7 +338,7 @@ body {
     display: none;
   }
 
-  .screen:not(.vr) .for-touch {
+  .for-touch {
     display: block;
   }
 }
@@ -391,6 +462,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  #cursor path {
+    transition: none;
+  }
+
   .screen,
   .screen::before,
   .screen * {

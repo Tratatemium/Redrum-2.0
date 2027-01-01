@@ -1,40 +1,58 @@
 import { Euler, MathUtils, Quaternion } from "three";
+import type { MouseLock } from "../engine/mouse-lock";
 
-const MOUSE_SPEED = 0.002; // radians per pixel
-const TILT_SPEED = Math.PI; // radians per screen width, for touch
-const LIMIT = Math.PI / 2;
+/**
+ * Radians per pixel. Slow enough to put the cursor on a token across the table,
+ * fast enough to turn around in one sweep.
+ */
+const MOUSE_SPEED = 0.002;
+/**
+ * Most pixels to turn by at once. Browsers sometimes report a sudden jump that
+ * never happened.
+ */
+const MOUSE_LIMIT = 500;
+const TOUCH_SPEED = Math.PI; // radians per screen width
+/** Just short of straight up and down, where turning would only spin the view. */
+const LIMIT = MathUtils.degToRad(85);
 
-/** Turns mouse drags, touch drags and phone tilting into a view direction. */
+/** Turns mouse movement, touch drags and phone tilting into a view direction. */
 export class Look {
   yaw = 0;
   pitch = 0;
   private readonly tilt = new Tilt();
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, mouse: MouseLock) {
+    document.addEventListener("mousemove", ({ movementX, movementY }) => {
+      if (!mouse.active) return;
+      const distance = Math.hypot(movementX, movementY);
+      const speed = MOUSE_SPEED * Math.min(1, MOUSE_LIMIT / Math.max(distance, 1));
+      this.turn(-movementX * speed, -movementY * speed);
+    });
+
     let last: { x: number; y: number } | null = null;
     canvas.addEventListener("pointerdown", (event) => {
       if (!event.isPrimary || event.button !== 0) return;
+      if (event.pointerType === "mouse") {
+        if (!mouse.mustDrag) return;
+        canvas.setPointerCapture(event.pointerId); // keep turning off the edge
+      }
       last = { x: event.clientX, y: event.clientY };
-      canvas.setPointerCapture(event.pointerId); // keep turning off the edge
-      canvas.classList.add("looking");
     });
     canvas.addEventListener("pointermove", (event) => {
       if (!event.isPrimary || !last) return;
       const dx = event.clientX - last.x;
       const dy = event.clientY - last.y;
       last = { x: event.clientX, y: event.clientY };
-      if (event.pointerType === "touch") {
-        // A finger drags the world, a mouse turns the head
-        const speed = TILT_SPEED / canvas.clientWidth;
-        this.turn(dx * speed, this.tilt.active ? 0 : dy * speed);
-      } else {
+      // A finger drags the world, a mouse turns the head
+      if (event.pointerType === "mouse") {
         this.turn(-dx * MOUSE_SPEED, -dy * MOUSE_SPEED);
+        return;
       }
+      const speed = TOUCH_SPEED / canvas.clientWidth;
+      this.turn(dx * speed, this.tilt.active ? 0 : dy * speed);
     });
     const end = (event: PointerEvent) => {
-      if (!event.isPrimary) return;
-      last = null;
-      canvas.classList.remove("looking");
+      if (event.isPrimary) last = null;
     };
     canvas.addEventListener("pointerup", end);
     canvas.addEventListener("pointercancel", end);

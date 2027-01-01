@@ -6,7 +6,7 @@ Guidance for coding agents working in this repository. See [README.md](README.md
 
 The game can grow, but it should not drift too far from the original. New work continues its core points, themes and look:
 
-- **Core:** a short first-person escape in the browser or VR. The player explores, solves puzzles by hand, and each solved puzzle opens the next door.
+- **Core:** a short first-person escape in the browser. The player explores, solves puzzles by hand, and each solved puzzle opens the next door.
 - **Themes:** the Overlook Hotel from *The Shining*: the twins, "redrum", "Here's Johnny", the hedge maze in the snow. The hotel itself is the threat, and it gets worse as the player progresses: normal, decayed, frosted.
 - **Look and sound:** a dark, realistic hotel with dim lamps, red accents and dark corners. The horror comes from atmosphere, flickering lights, sound and a few brief scares.
 
@@ -32,7 +32,7 @@ The game is plain three.js and TypeScript. Folders only depend on those before t
 
 | Folder | Contents | Knows about the game? |
 | --- | --- | --- |
-| `src/engine/` | Render loop, assets, sound, collision, clicking, VR, shader preparation | No |
+| `src/engine/` | Render loop, assets, sound, collision, holding the mouse, clicking, shader preparation | No |
 | `src/player/` | Input, walking, the full-view overlay (`screen.ts`) | No |
 | `src/world/` | Rooms, doors, lamps, snow, and which rooms are drawn and lit | Its own room only |
 | `src/game/` | The story, loading stages, trigger zones, sound list | Yes |
@@ -58,6 +58,10 @@ What differs between rooms while the player is inside is a field on `Room`, whic
 
 Trigger zones and the places `redrum.goTo()` knows are together in `src/game/places.ts`.
 
+### Mouse and cursor
+
+`MouseLock` holds the mouse from START until the end. Moving it turns the player (`src/player/look.ts`, where `MOUSE_SPEED` is the sensitivity), and a click uses what is under the cursor in the middle of the view, up to `REACH` metres away (`src/engine/interaction.ts`). The cursor and the hint to click again after Escape are HTML in `index.html`. `src/styles.css` shows them by the classes of the canvas: `mouse-held`, `mouse-free`, `mouse-drag`, `over-target` and `no-cursor`. Where the browser refuses to hand over the mouse, such as in some embedded pages, the player drags to look and clicks at the pointer (`mouse.mustDrag`). The cursor is hidden in a blackout and whenever the player can't move.
+
 ### Collision
 
 `CollisionWorld` works on a flat plan: the player is a circle, and obstacles are the outlines of the visible geometry between 0.3 and 1.75 m high. There is no navmesh to maintain. `collision.add(object)` takes an object's current shape, so call it after placing the object and updating its world matrix. Small meshes become solid blocks and large ones follow their triangles; `detail` overrides that. Leave out things to step over with `except`, and what is above a low opening with `maxHeight`. The token room does this for its nook, where the player ducks by themselves (`player.crouch`).
@@ -80,7 +84,7 @@ The console table and photos in the corridor come from `tools/corridor-furniture
 
 The brass of the door plates, wall lamps and chandelier ages in `src/world/brass.ts`, with scratches and blotches from `corridor/brass-wear.png`, made by `tools/brass-wear.mjs`. `brass` in `corridor-looks.ts` sets how much patina and ice each look has. It treats materials whose name ends in `_brass`, and paint on them named `plate_…`.
 
-The opening, loading and ending cards are one design in three states: HTML in `index.html`, styled in `src/styles.css`. A headset can't show HTML, so it gets the loading card as a picture, `loading.png`. That picture and the frosted hotel are made by `tools/cards.mjs` from `assets-src/images/hotel.png`. Change both versions together.
+The opening, loading and ending cards are one design in three states: HTML in `index.html`, styled in `src/styles.css`. The frosted hotel is made by `tools/cards.mjs` from `assets-src/images/hotel.png`.
 
 The ice that grows over the view when the corridor freezes is `src/player/frost.ts`, with crystals from `frost.png`. `tools/frost.mjs` grows them in a small simulation and stores when the ice reaches each pixel. The picture is one edge of the view, and the shader uses it for all four. The corridor changes while the ice covers everything, so it has to be completely opaque at its fullest.
 
@@ -89,7 +93,7 @@ The statue is built by `tools/statue.py` in Blender, from the untouched pieces i
 ## Conventions
 
 - Use `place()` from `engine/transform.ts` to position things. Rotations are in degrees.
-- Animate with GSAP. It runs on the game clock, which also keeps it going in VR.
+- Animate with GSAP. It runs on the game clock.
 - File names are kebab-case, assets included. Name an asset after what it is in the game (`token-1.glb`, not `brick1.glb`), and put what belongs to one room in a folder with that room's name. Names inside a model, such as `Door_M`, stay as they were made.
 - Put static files in `public/` and refer to them from the root, such as `/models/lamp-wall.glb`.
 - `assets.model()` returns a copy that shares geometry and materials with other copies. Clone a material before changing it.
@@ -109,7 +113,7 @@ The statue is built by `tools/statue.py` in Blender, from the untouched pieces i
 5. Add what happens there to `story.ts`, and its trigger zones and debug place to `places.ts`.
 6. Check it with `redrum.reachable()` (see below).
 
-**Add something to click.** Call `interaction.add(object, onClick)`. It works with a mouse, touch and VR lasers.
+**Add something to click.** Call `interaction.add(object, onClick)`. With a mouse it works on what is in the middle of the view, with touch on what is tapped.
 
 **Add a lamp.** Use `Lamp.create(this, { type, look, position })`. Wall lamps have no light source, by design: a see-through patch on the wall behind them (`halo`) looks like their light. It ends just before the door frames, so keep a new wall lamp at least 0.42 m from a frame or corner. `addBulb()` makes the glass brightest in front of the bulb. `addShine()` lets it light the brass around it. For several bulbs in a circle, such as the chandelier's, set `ring`. The corridor's middle ceiling lamp is failing: `failing` in `corridor-looks.ts` sets how dim it is and how often it stutters in each look.
 
@@ -130,7 +134,7 @@ The statue is built by `tools/statue.py` in Blender, from the untouched pieces i
 - **Don't merge the maze.** It was measured: one merged mesh is about 28% slower than 290 small ones, because nothing off screen can be skipped.
 - **Missing files fail quietly in dev.** Vite answers unknown paths with `index.html` and status 200. Check the content type, not just the status. File names are case-sensitive on most hosts, even though they aren't on Windows.
 - **Where room bounds overlap, the first room in `RoomManager` wins.** The corridor always comes first.
-- **VR controller models come from a CDN**, through three.js's `XRControllerModelFactory`. They load only in VR, and the game works without them.
+- **The mouse only controls the game while it is held** (`engine/mouse-lock.ts`), so check `mouse.active` before reacting to it. Browsers only hand it over directly after a click, before going full screen, and refuse for about a second after Escape. Release it before showing anything to click.
 
 ## Verifying a change
 

@@ -1,6 +1,6 @@
 # Redrum 2.0
 
-**REDRUM: Escape from Overlook Hotel** is a short first-person horror escape game that runs in the browser, on a normal screen or in a VR headset (WebXR). It is built with [three.js](https://threejs.org/), TypeScript and [Vite](https://vite.dev/).
+**REDRUM: Escape from Overlook Hotel** is a short first-person horror escape game that runs in the browser. It is built with [three.js](https://threejs.org/), TypeScript and [Vite](https://vite.dev/).
 
 This repository started as a copy of [Tratatemium/redrum](https://github.com/Tratatemium/redrum), with its full commit history.
 
@@ -21,12 +21,13 @@ You wake up in a hotel corridor with three doors. Two are locked, marked by a re
 
 ### Controls
 
-| Action | Keyboard and mouse | Touch | VR |
-| --- | --- | --- | --- |
-| Move | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrow keys | Hold one finger (two to go back) | Left stick, or real steps |
-| Move faster | Hold left <kbd>Shift</kbd> | | |
-| Look around | Drag | Drag, or tilt the phone | Your head, or the right stick |
-| Open doors, turn puzzle pieces | Click | Tap | Point the laser, press the trigger |
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move | <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrow keys | Hold one finger (two to go back) |
+| Move faster | Hold left <kbd>Shift</kbd> | |
+| Look around | Move the mouse | Drag, or tilt the phone |
+| Open doors, turn puzzle pieces | Point the cursor in the middle of the view, click | Tap |
+| Get the mouse back | <kbd>Esc</kbd>, click to return | |
 
 A gamepad also works for moving and looking around.
 
@@ -53,15 +54,13 @@ Then open the address Vite prints, usually <http://localhost:5173>.
 
 A production build is about 38 MB. The original models and images in `assets-src/` add about 145 MB to the repository but are not shipped. After changing one, run `pnpm install` and `pnpm optimize` in `tools/` to rebuild the files the game uses.
 
-To play in a headset, serve the game over HTTPS. Browsers only allow WebXR on secure pages, and `localhost` only counts as secure on the computer running the server.
-
 ## Project structure
 
 ```text
 index.html          Canvas, and the opening, loading and ending cards
 src/
   main.ts           Starts the game
-  engine/           Rendering, loading, sound, collision, clicking, VR
+  engine/           Rendering, loading, sound, collision, mouse, clicking
   player/           Looking, walking, the overlay for fades
   world/            The rooms and what is in them: doors, lamps, fire, snow
   game/             The story from start to end, trigger zones, sound list
@@ -75,7 +74,7 @@ For how the pieces communicate, conventions and common pitfalls, see [AGENTS.md]
 
 ## Tech stack
 
-- [three.js](https://threejs.org/): 3D graphics and WebXR
+- [three.js](https://threejs.org/): 3D graphics
 - [TypeScript](https://www.typescriptlang.org/): the whole game, in strict mode
 - [GSAP](https://gsap.com/): animation
 - [Vite](https://vite.dev/) 8: dev server and build

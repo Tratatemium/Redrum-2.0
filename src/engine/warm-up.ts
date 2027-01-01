@@ -35,7 +35,7 @@ export class WarmUp {
   constructor(engine: Engine) {
     this.engine = engine;
     // three.js uses different shaders for ordinary render targets than for the
-    // screen or a headset. This makes it treat ours like the screen.
+    // screen. Despite its name, this only makes it treat ours like the screen.
     Object.assign(this.target, { isXRRenderTarget: true });
     this.target.texture.colorSpace = engine.renderer.outputColorSpace;
   }
@@ -119,7 +119,6 @@ export class WarmUp {
         if (light.castShadow) set(light.shadow, "needsUpdate", false);
       }
     }
-    set(renderer.xr, "enabled", false);
     const previousTarget = renderer.getRenderTarget();
     try {
       renderer.setRenderTarget(this.target);

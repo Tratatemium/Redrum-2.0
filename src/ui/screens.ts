@@ -13,27 +13,28 @@ export function setUpScreens(game: Game): void {
   const displayButton = element<HTMLButtonElement>("displayBtn");
   const endScreen = element("endScreen");
 
-  void game.vr.detect().then((supported) => {
-    displayButton.textContent = supported ? "Enter VR" : "Full screen";
-    startScreen.classList.toggle("vr", supported);
-  });
-
   /** Browsers only allow these directly from a click. */
-  const enterDisplay = () => {
-    const entering = game.vr.supported
-      ? game.vr.enter()
-      : document.documentElement.requestFullscreen();
-    // The game works in the window too
-    entering.catch((error) => console.warn("screens: staying in the window", error));
+  const enterDisplay = (click: MouseEvent) => {
+    // The mouse first, because going full screen uses up the click
+    // Some browsers, and the keyboard, don't say what clicked
+    const { pointerType } = click as PointerEvent;
+    const hasMouse = pointerType
+      ? pointerType === "mouse"
+      : window.matchMedia("(pointer: fine)").matches;
+    if (hasMouse) game.mouse.request();
+    // The game works in the window too, and iPhones have no full screen
+    document.documentElement
+      .requestFullscreen?.()
+      .catch((error) => console.warn("screens: staying in the window", error));
   };
 
   startButton.addEventListener(
     "click",
-    async () => {
+    async (event) => {
       startButton.disabled = true;
       game.world.sounds.unlock();
       game.world.player.look.enableTilt();
-      enterDisplay();
+      enterDisplay(event);
       void showLoading(game, startScreen).then(() =>
         displayButton.classList.remove("hidden"),
       );
@@ -46,8 +47,8 @@ export function setUpScreens(game: Game): void {
     },
     { once: true },
   );
-  displayButton.addEventListener("click", () => {
-    enterDisplay();
+  displayButton.addEventListener("click", (event) => {
+    enterDisplay(event);
     displayButton.blur(); // or the space bar would press it again
   });
   element("replayBtn").addEventListener("click", () => location.reload());
