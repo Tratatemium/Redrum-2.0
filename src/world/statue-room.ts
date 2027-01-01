@@ -264,7 +264,7 @@ export class StatueRoom extends Room {
     material.map = boards;
     material.normalMap = relief.image ? relief : null; // empty if it failed to load
     material.normalScale.set(1, -1); // because the picture isn't flipped
-    material.roughnessMap = wear; // covers the whole floor once
+    material.roughnessMap = wear.image ? wear : null; // covers the whole floor once
     material.roughness = 1;
     material.metalnessMap = null;
     material.metalness = 0;

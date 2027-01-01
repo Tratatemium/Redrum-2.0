@@ -13,6 +13,10 @@ const MOONLIT = "#C6D4E4";
 const TWINS_STAY = 3;
 /** Metres at which they are gone, before the player can touch them. */
 const TWINS_NEAREST = 2.5;
+/** They only appear when the player is at least this far away, in metres. */
+const TWINS_APPEAR = 3;
+/** Seconds they wait to be seen, or the hotel could stay dark for ever. */
+const TWINS_PATIENCE = 20;
 const wait = async (seconds: number) => {
   await gsap.delayedCall(seconds, () => {});
 };
@@ -68,27 +72,46 @@ async function decay({ world, corridor, rooms }: StoryOptions) {
   sounds.play("drop-to-dark");
   await wait(2);
 
-  corridor.twinsLamp.on();
-  corridor.twins.visible = true;
   const faces = corridor.twins.getWorldPosition(new Vector3()).setY(1.2);
   const distance = () =>
     Math.hypot(faces.x - player.position.x, faces.z - player.position.y);
-  const areSeen = () => corridor.isActive && player.isLookingAt(faces, 25);
+  const appear = () => {
+    if (corridor.twins.visible || distance() < TWINS_APPEAR) return;
+    corridor.twinsLamp.on();
+    corridor.twins.visible = true;
+  };
+  const areSeen = () =>
+    corridor.twins.visible && corridor.isActive && player.isLookingAt(faces, 25);
+  const areReached = () => corridor.twins.visible && distance() <= TWINS_NEAREST;
+
+  appear();
   if (!areSeen()) {
     // The twins wait, and something breathing behind the player makes them turn
     sounds.playAt("twins-breathing", corridor.twins);
-    while (!areSeen()) await wait(0.1);
+    let patience = TWINS_PATIENCE;
+    while (patience > 0 && !areSeen() && !areReached()) {
+      await wait(0.1);
+      // Half as long if the player has gone into a room, where it is just dark
+      patience -= corridor.isActive ? 0.1 : 0.2;
+      appear();
+    }
     sounds.stopAllAt(corridor.twins);
   }
-  sounds.play("reverse-breath");
-  sounds.playAt("girl-laugh", corridor.twins);
-  for (let seen = 0; seen < TWINS_STAY && distance() > TWINS_NEAREST; seen += 0.1) {
-    await wait(0.1);
+  if (areSeen()) {
+    sounds.play("reverse-breath");
+    sounds.playAt("girl-laugh", corridor.twins);
+    for (let seen = 0; seen < TWINS_STAY && !areReached(); seen += 0.1) {
+      await wait(0.1);
+    }
   }
 
-  // The corridor changes in a moment of darkness, so that nobody sees it happen
-  await flicker(rooms, 1);
+  // They go after some flickering, or at once if the player gets too near
+  let flickering = true;
+  void flicker(rooms, 1).then(() => (flickering = false));
+  while (flickering && !areReached()) await wait(0.05);
+  for (const lamp of lampsIn(rooms)) lamp.off();
   corridor.twins.visible = false;
+  // The corridor changes in this darkness, so that nobody sees it happen
   corridor.setLook("decayed"); // also switches its lamps on
   for (const lamp of lampsIn(rooms)) lamp.off();
   await wait(0.6);
