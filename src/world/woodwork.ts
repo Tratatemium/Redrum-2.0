@@ -46,7 +46,7 @@ export interface WoodLook {
 /** The height of the baseboard in the corridor's model. */
 const BASEBOARD_HEIGHT = 0.12;
 
-/** The corridor's cornice and baseboard, which are the same wood. */
+/** The corridor's cornice, baseboard and furniture, which are the same wood. */
 export class Woodwork {
   private readonly material: MeshStandardMaterial;
   private readonly uniforms = {
@@ -83,6 +83,20 @@ export class Woodwork {
       places.push((point.x + point.z) / WOOD_LENGTH, point.y / WOOD_WIDTH, shape);
     }
     geometry.setAttribute("place", new Float32BufferAttribute(places, 3));
+    mesh.material = this.material;
+  }
+
+  /**
+   * Give furniture this wood. Its model says where each point is in the wood, and has
+   * the shape there as a colour, from 0 for creases to 1 for edges.
+   */
+  treatFurniture(mesh: Mesh): void {
+    const { uv, color } = mesh.geometry.attributes;
+    const places: number[] = [];
+    for (let i = 0; i < uv.count; i++) {
+      places.push(uv.getX(i), uv.getY(i), color.getX(i) * 2 - 1);
+    }
+    mesh.geometry.setAttribute("place", new Float32BufferAttribute(places, 3));
     mesh.material = this.material;
   }
 

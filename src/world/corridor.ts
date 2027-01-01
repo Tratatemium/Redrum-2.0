@@ -13,6 +13,7 @@ import { Brass } from "./brass";
 import { addPile } from "./carpet";
 import { CORRIDOR_LOOKS, type CorridorLookName, type Surface } from "./corridor-looks";
 import { Door } from "./door";
+import { Furniture } from "./furniture";
 import { Lamp } from "./lamp";
 import { layPicture, makeEndless, Plaster, type PlasterSurface } from "./plaster";
 import { Room } from "./room";
@@ -48,12 +49,14 @@ export class Corridor extends Room {
   private plaster!: Plaster;
   private woodwork!: Woodwork;
   private doorWood!: DoorWood;
+  private furniture!: Furniture;
 
   protected async build(): Promise<void> {
     const { assets, collision } = this.world;
-    const [model, twins, pile, wear, wood] = await Promise.all([
+    const [model, twins, furniture, pile, wear, wood] = await Promise.all([
       assets.model("/models/corridor/corridor.glb"),
       assets.model("/models/corridor/twins.glb"),
+      assets.model("/models/corridor/furniture.glb"),
       assets.texture("/images/corridor/pile.webp", { anisotropy: 8 }),
       assets.texture("/images/corridor/brass-wear.webp", { anisotropy: 8 }),
       assets.texture("/images/corridor/woodwork.webp", { anisotropy: 8 }),
@@ -79,6 +82,11 @@ export class Corridor extends Room {
       }
     });
     this.group.add(this.woodwork.createCornice([18, 3, 3]));
+
+    this.furniture = new Furniture(furniture, this.woodwork);
+    this.materials.set("Photos", [this.furniture.photos]);
+    this.group.add(furniture);
+    this.furniture.addTo(collision);
 
     twins.traverse((node) => {
       // Prepared for the ending, where they fade in
@@ -111,8 +119,8 @@ export class Corridor extends Room {
     this.reliefs.set(name, { Wall: wall, Ceiling: ceiling });
     const loaded = await Promise.all(
       Object.entries(textures).map(async ([surface, url]) => {
-        const isDoor = surface === "Door" || surface === "Frame";
-        const options = { flipY: !isDoor, anisotropy: 8 };
+        const isInModel = ["Door", "Frame", "Photos"].includes(surface);
+        const options = { flipY: !isInModel, anisotropy: 8 };
         return [surface, await this.world.assets.texture(url, options)];
       }),
     );
@@ -132,6 +140,7 @@ export class Corridor extends Room {
     this.brass.setLook(brass);
     this.woodwork.setLook(wood);
     this.doorWood.setLook({ rot, frost: wood.frost });
+    this.furniture.setLook(name);
     for (const [surface, materials] of this.materials) {
       for (const material of materials) {
         // Only the first texture changes the shader. Later swaps keep the ones

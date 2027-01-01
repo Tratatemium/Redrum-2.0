@@ -6,8 +6,9 @@ import type { Failing, LampLookName } from "./lamp";
 /** The hotel gets worse as the player progresses. */
 export type CorridorLookName = "normal" | "decayed" | "frosted";
 
-/** A corridor surface: part of the corridor model, a door, or the writing. */
-export type Surface = "Floor" | "Wall" | "Ceiling" | "Door" | "Frame" | "Redrum";
+/** A corridor surface: part of the corridor model, a door, the writing, or the photos. */
+export type Surface =
+  "Floor" | "Wall" | "Ceiling" | "Door" | "Frame" | "Redrum" | "Photos";
 
 interface CorridorLook {
   lamp: LampLookName;
@@ -57,6 +58,7 @@ export const CORRIDOR_LOOKS: Record<CorridorLookName, CorridorLook> = {
       Door: texture("door-normal.jpg"),
       Frame: texture("frame-normal.jpg"),
       Redrum: texture("redrum-normal.png"),
+      Photos: "/images/corridor/photos-normal.webp",
     },
   },
   decayed: {
@@ -75,6 +77,7 @@ export const CORRIDOR_LOOKS: Record<CorridorLookName, CorridorLook> = {
       Door: texture("door-normal.jpg"),
       Frame: texture("frame-normal.jpg"),
       Redrum: texture("redrum-decayed.png"),
+      Photos: "/images/corridor/photos-decayed.webp",
     },
   },
   frosted: {
@@ -100,6 +103,7 @@ export const CORRIDOR_LOOKS: Record<CorridorLookName, CorridorLook> = {
       Door: texture("door-frosted.jpg"),
       Frame: texture("frame-frosted.jpg"),
       Redrum: texture("redrum-frosted.png"),
+      Photos: "/images/corridor/photos-frosted.webp",
     },
   },
 };
