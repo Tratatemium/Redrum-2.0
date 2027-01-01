@@ -13,6 +13,7 @@ import {
   type Object3D,
 } from "three";
 import { place, type Placement } from "../engine/transform";
+import { Glow } from "./glow";
 import { Lamp } from "./lamp";
 import { Room } from "./room";
 import { Soot } from "./soot";
@@ -253,7 +254,20 @@ export class TokenRoom extends Room {
 
     this.tableLight = new PointLight(0xff0000, 2, 2.18, 1);
     this.tableLight.position.set(-6.569, 2.79, 1.404);
-    this.addLight(this.tableLight, lamp);
+    const { intensity } = this.tableLight;
+    const light = this.addLight(this.tableLight, lamp);
+    const bulbs = new Map<MeshStandardMaterial, number>();
+    lampModel.traverse((node) => {
+      if (!(node instanceof Mesh) || !node.material.emissiveMap) return;
+      bulbs.set(node.material, node.material.emissiveIntensity);
+    });
+    // The candles have no need of electricity, and keep burning
+    this.lamps.push(
+      new Glow((level) => {
+        light.intensity = intensity * level;
+        for (const [bulb, glow] of bulbs) bulb.emissiveIntensity = glow * level;
+      }),
+    );
 
     await Promise.all(
       TOKENS.map(async ({ symbol, x }, index) => {

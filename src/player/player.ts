@@ -1,6 +1,7 @@
 import { Group, MathUtils, Vector2, Vector3 } from "three";
 import type { CollisionWorld } from "../engine/collision";
 import type { Engine } from "../engine/engine";
+import { Frost } from "./frost";
 import { Look } from "./look";
 import {
   GamepadInput,
@@ -24,6 +25,7 @@ export const PLAYER_RADIUS = 0.25;
 export class Player {
   readonly rig = new Group();
   readonly screen: PlayerScreen;
+  readonly frost: Frost;
   readonly look: Look;
   /** Where the player's head is, seen from above (x and z). */
   readonly position = new Vector2();
@@ -54,6 +56,7 @@ export class Player {
     scene.add(this.rig);
 
     this.screen = new PlayerScreen(camera);
+    this.frost = new Frost(camera);
     this.look = new Look(renderer.domElement);
     // The first one in use wins
     this.inputs = [
@@ -91,6 +94,7 @@ export class Player {
     this.turn(dt);
     this.walk(dt);
     this.screen.update();
+    this.frost.update(this.engine.presenting);
   }
 
   private turn(dt: number): void {

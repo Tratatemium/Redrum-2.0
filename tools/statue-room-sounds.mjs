@@ -1,7 +1,7 @@
 // Makes the statue room's knock and rustle from scratch and writes them to
 // public/audio/statue-room. Run with `node statue-room-sounds.mjs`.
-import fs from "node:fs";
 import path from "node:path";
+import { writeWav } from "./wav.mjs";
 
 const RATE = 22050;
 const FOLDER = path.resolve(import.meta.dirname, "../public/audio/statue-room");
@@ -15,22 +15,7 @@ const random = () => {
 function write(name, seconds, sample) {
   const count = Math.round(RATE * seconds);
   const values = Array.from({ length: count }, (_, i) => sample(i / RATE));
-  const peak = Math.max(...values.map(Math.abs));
-  const file = Buffer.alloc(44 + count * 2);
-  file.write("RIFF", 0);
-  file.writeUInt32LE(36 + count * 2, 4);
-  file.write("WAVEfmt ", 8);
-  file.writeUInt32LE(16, 16);
-  file.writeUInt16LE(1, 20); // PCM
-  file.writeUInt16LE(1, 22); // mono
-  file.writeUInt32LE(RATE, 24);
-  file.writeUInt32LE(RATE * 2, 28);
-  file.writeUInt16LE(2, 32);
-  file.writeUInt16LE(16, 34);
-  file.write("data", 36);
-  file.writeUInt32LE(count * 2, 40);
-  values.forEach((v, i) => file.writeInt16LE((v / peak) * 30000, 44 + i * 2));
-  fs.writeFileSync(path.join(FOLDER, name), file);
+  writeWav(path.join(FOLDER, name), RATE, values);
 }
 
 // Three slow knocks on hollow wood, the last one harder

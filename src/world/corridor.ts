@@ -18,6 +18,7 @@ import { Lamp } from "./lamp";
 import { layPicture, makeEndless, Plaster, type PlasterSurface } from "./plaster";
 import { Room } from "./room";
 import { DoorWood } from "./door-wood";
+import { Twins } from "./twins";
 import { Woodwork } from "./woodwork";
 
 const PLASTERED = ["Wall", "Ceiling"] as const;
@@ -50,6 +51,7 @@ export class Corridor extends Room {
   private woodwork!: Woodwork;
   private doorWood!: DoorWood;
   private furniture!: Furniture;
+  private twinsLook!: Twins;
 
   protected async build(): Promise<void> {
     const { assets, collision } = this.world;
@@ -88,10 +90,7 @@ export class Corridor extends Room {
     this.group.add(furniture);
     this.furniture.addTo(collision);
 
-    twins.traverse((node) => {
-      // Prepared for the ending, where they fade in
-      if (node instanceof Mesh) node.material.transparent = true;
-    });
+    this.twinsLook = new Twins(twins);
     this.twins = place(twins, { position: [14.5, 0, 1.5] });
     this.twins.visible = false;
     this.group.add(this.twins, this.createWriting());
@@ -181,8 +180,15 @@ export class Corridor extends Room {
     this.mazeCover.visible = false;
   }
 
+  /** The twins have left the corridor, for the ending. */
+  moveTwinsOutside(x: number, z: number): void {
+    this.twins.position.set(x, 0, z);
+    this.twinsLook.goOutside();
+  }
+
   override update(): void {
     for (const door of Object.values(this.doors)) door.update();
+    if (this.twins.visible) this.twinsLook.setLight(this.twinsLamp.level);
   }
 
   /** Give each surface materials of its own, so that they can be changed. */

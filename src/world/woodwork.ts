@@ -171,7 +171,9 @@ export class Woodwork {
           "#include <lights_fragment_end>",
           `#include <lights_fragment_end>
           reflectedLight.indirectDiffuse = vec3(0.0); // as on the walls
-          reflectedLight.directSpecular *= 0.35;`,
+          // Seen along the wall, the polish would shine far into the dark
+          reflectedLight.directSpecular *=
+            0.35 * smoothstep(0.3, 0.7, dot(normal, normalize(vViewPosition)));`,
         );
     };
     return material;
