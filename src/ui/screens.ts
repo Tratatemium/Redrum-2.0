@@ -15,6 +15,7 @@ export function setUpScreens(game: Game): void {
 
   void game.vr.detect().then((supported) => {
     displayButton.textContent = supported ? "Enter VR" : "Full screen";
+    startScreen.classList.toggle("vr", supported);
   });
 
   /** Browsers only allow these directly from a click. */
@@ -33,8 +34,9 @@ export function setUpScreens(game: Game): void {
       game.world.sounds.unlock();
       game.world.player.look.enableTilt();
       enterDisplay();
-      startScreen.classList.add("hidden");
-      displayButton.classList.remove("hidden");
+      void showLoading(game, startScreen).then(() =>
+        displayButton.classList.remove("hidden"),
+      );
 
       await game.play();
 
@@ -50,3 +52,22 @@ export function setUpScreens(game: Game): void {
   });
   element("replayBtn").addEventListener("click", () => location.reload());
 }
+
+/** Turns the opening card into the loading card until the game can be shown. */
+async function showLoading(game: Game, screen: HTMLElement): Promise<void> {
+  const windows = [...element("loadingWindows").children];
+  screen.classList.add("loading");
+  // More files are asked for along the way, so progress can also go back.
+  // Lit windows stay lit, and the last one waits until everything is ready.
+  const timer = setInterval(() => {
+    const lit = Math.floor(game.world.assets.progress * windows.length);
+    windows.slice(0, Math.min(lit, windows.length - 1)).forEach(light);
+  }, 100);
+  await game.whenLoaded();
+  clearInterval(timer);
+  windows.forEach(light);
+  screen.classList.add("leaving");
+  setTimeout(() => screen.classList.add("hidden"), 1300); // see styles.css
+}
+
+const light = (window: Element) => window.classList.add("lit");

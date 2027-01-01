@@ -6,9 +6,10 @@ import { Engine } from "../engine/engine";
 import { Emitter } from "../engine/events";
 import { Interaction } from "../engine/interaction";
 import { Vr } from "../engine/vr";
+import { blockLightAtWalls } from "../engine/wall-light";
 import { WarmUp } from "../engine/warm-up";
 import { Player } from "../player/player";
-import { Corridor } from "../world/corridor";
+import { Corridor, DOORWAYS } from "../world/corridor";
 import { Maze } from "../world/maze";
 import type { World } from "../world/room";
 import { RoomManager } from "../world/room-manager";
@@ -35,6 +36,7 @@ export class Game {
   private readonly ambientLight = new AmbientLight(0xddcea7);
 
   constructor(canvas: HTMLCanvasElement) {
+    blockLightAtWalls(DOORWAYS);
     const engine = new Engine(canvas);
     const collision = new CollisionWorld();
     const player = new Player(engine, collision);
@@ -73,10 +75,15 @@ export class Game {
     engine.start((dt) => this.update(dt));
   }
 
+  /** Resolves when the first room can be shown. */
+  whenLoaded(): Promise<void> {
+    return this.stages.whenReady("start");
+  }
+
   /** Runs the whole game. Resolves when the player has escaped. */
   async play(): Promise<void> {
     const { screen } = this.world.player;
-    await this.stages.whenReady("start");
+    await this.whenLoaded();
     await screen.hide(0.6);
     screen.clearPicture();
     await playStory({

@@ -43,122 +43,357 @@ body {
   display: none;
 }
 
-#startScreen {
+/* The opening, loading and ending cards */
+
+.screen {
+  --back: #03060a;
+  --ink: #93a9ba;
+  --line: #4d6373;
+  --accent: #b5141c;
+  --picture: url("/images/hotel.webp");
   position: fixed;
   inset: 0;
-  background: #000;
-  display: flex;
-  justify-content: center;
-  align-items: center;
   z-index: 9999;
-  font-family: Georgia, serif;
-}
-
-.start-card {
   display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  text-align: center;
-  padding: 3rem;
-  max-width: 600px;
-}
-
-.start-card h1 {
-  margin: 0;
-  font-size: clamp(4rem, 12vw, 9rem);
-  letter-spacing: 0.2em;
-  font-weight: 700;
-  color: #c0000c;
-  text-shadow: 0 0 40px rgba(192, 0, 12, 0.5);
-}
-
-.start-subtitle {
-  margin: 1rem 0 3rem;
-  font-size: 1rem;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-  color: #888;
-}
-
-#startBtn {
-  background: transparent;
-  color: #c0000c;
-  border: 2px solid #c0000c;
-  padding: 14px 48px;
-  font-size: 1rem;
-  letter-spacing: 0.3em;
-  cursor: pointer;
-  transition: all 0.25s ease;
+  align-items: flex-end;
+  overflow: auto;
+  background: var(--back);
+  color: var(--ink);
   font-family: Georgia, serif;
+  text-align: center;
+  transition: opacity 0.7s ease 0.5s; /* once the game's own screen is gone */
 }
 
-#startBtn:disabled {
-  opacity: 0.5;
-  cursor: default;
+.screen.frosted {
+  --back: #eaf6ff; /* the colour the game fades to */
+  --ink: #42586a;
+  --line: #93aabb;
+  --picture: url("/images/hotel-frosted.webp");
+}
+
+.screen.leaving {
+  opacity: 0;
   pointer-events: none;
 }
 
-#startBtn:hover {
-  background: #c0000c;
-  color: #000;
-  box-shadow: 0 0 20px rgba(192, 0, 12, 0.4);
-  transform: translateY(-2px);
+/* The hotel, fading into the background on all sides */
+.screen::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 66%;
+  background: var(--picture) 50% 60% / cover;
+  mask-image:
+    linear-gradient(#0008, #000 30%, #000 55%, transparent),
+    linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-composite: intersect;
 }
 
-#startBtn:active {
-  transform: translateY(0);
+.card {
+  position: relative;
+  box-sizing: border-box;
+  width: min(92vw, 660px);
+  margin: auto auto max(3svh, 12px);
+  padding: clamp(18px, 4.5svh, 44px) clamp(16px, 5vw, 52px);
+  border: 1px solid var(--line);
+  outline: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+  outline-offset: -8px;
+  background: color-mix(in srgb, var(--back) 82%, transparent);
 }
 
-#endScreen {
-  position: fixed;
-  inset: 0;
-  background: #eaf6ff;
+.card p {
+  margin: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2.4rem, min(13vw, 14svh), 5.8rem);
+  white-space: nowrap;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-indent: 0.1em; /* the last letter is spaced too */
+  color: var(--accent);
+}
+
+.screen:not(.frosted) .title {
+  text-shadow: 0 0 36px rgb(181 20 28 / 0.55);
+  animation: failing-lamp 9s infinite;
+}
+
+.card .title.small {
+  font-size: 1.15rem;
+  letter-spacing: 0.35em;
+  text-indent: 0.35em;
+}
+
+.mirrored {
+  display: inline-block;
+  transform: scaleX(-1);
+  /* The letter's spacing has to end up on its other side */
+  margin-right: 0.1em;
+  letter-spacing: 0;
+  text-indent: 0;
+}
+
+.small .mirrored {
+  margin-right: 0.35em;
+}
+
+@keyframes failing-lamp {
+  0%,
+  91%,
+  94%,
+  100% {
+    opacity: 1;
+  }
+  92%,
+  96% {
+    opacity: 0.55;
+  }
+}
+
+.card .subtitle {
+  margin-top: 0.9em;
+  font-size: clamp(0.68rem, 2.6vw, 0.95rem);
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  text-transform: uppercase;
+}
+
+.rule {
+  position: relative;
+  width: min(70%, 320px);
+  height: 1px;
+  margin: clamp(12px, 3svh, 26px) auto;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--line) 20% 46%,
+    transparent 46% 54%,
+    var(--line) 54% 80%,
+    transparent
+  );
+}
+
+.rule::after {
+  content: "";
+  position: absolute;
+  inset: -3px auto auto calc(50% - 3px);
+  width: 7px;
+  height: 7px;
+  background: var(--ink);
+  transform: rotate(45deg);
+}
+
+.card-button {
+  padding: 0.85em 2.6em;
+  border: 1px solid var(--accent);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  cursor: pointer;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+
+.card-button:hover,
+.card-button:focus-visible {
+  background: var(--accent);
+  color: #fff;
+}
+
+.card-button:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 4px;
+}
+
+/* Starting and loading take up the same space, so that nothing jumps */
+.card-start,
+.card-loading {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  height: 6.2rem;
+}
+
+.card-loading {
+  justify-content: center;
+  gap: 1.1rem;
+  font-style: italic;
+}
+
+.screen:not(.loading) .card-loading,
+.loading .card-start {
+  display: none;
+}
+
+.controls {
+  font-size: 0.85rem;
+}
+
+.controls b,
+.controls kbd {
+  color: #c9d7e2;
+  font: inherit;
+}
+
+.controls kbd {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-right: 3px;
+  border: 1px solid var(--line);
+  line-height: 1.5;
+}
+
+.for-touch,
+.for-vr,
+.vr .for-mouse {
+  display: none;
+}
+
+.vr .for-vr {
+  display: block;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .for-mouse {
+    display: none;
+  }
+
+  .screen:not(.vr) .for-touch {
+    display: block;
+  }
+}
+
+/* The hotel's windows light up one by one while the game loads */
+.windows {
+  display: flex;
+  gap: 12px;
+}
+
+.windows i {
+  width: 18px;
+  height: 26px;
+  background:
+    linear-gradient(var(--back) 0 0) 50% 0 / 2px 100% no-repeat,
+    linear-gradient(var(--back) 0 0) 0 42% / 100% 2px no-repeat,
+    #f0c987;
+  opacity: 0.12;
+  transition:
+    opacity 0.4s,
+    box-shadow 0.4s;
+}
+
+.windows i.lit {
+  opacity: 0.95;
+  box-shadow: 0 0 16px rgb(240 201 135 / 0.45);
+}
+
+.ending {
+  margin: 0.35em 0 0;
+  color: #1d2b37;
+  font-size: clamp(1.9rem, min(8.4vw, 11svh), 4rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-indent: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.card .epilogue {
+  margin-bottom: clamp(12px, 3svh, 28px);
+  font-style: italic;
+  line-height: 1.7;
+}
+
+.credits {
+  margin-top: clamp(14px, 3.4svh, 32px);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.credits p {
+  font-size: 0.68rem;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  text-transform: uppercase;
+}
+
+.credits ul {
   display: flex;
   justify-content: center;
-  align-items: center;
-  z-index: 9999;
-  font-family: Georgia, serif;
-}
-
-.end-card {
-  text-align: center;
-  padding: 3rem;
-  max-width: 600px;
-}
-
-.end-card h1 {
   margin: 0;
-  font-size: clamp(3rem, 8vw, 6rem);
-  letter-spacing: 0.15em;
-  font-weight: 700;
-  color: #111;
+  padding: 0;
+  list-style: none;
 }
 
-.end-card p {
-  margin: 1.5rem 0 3rem;
-  font-size: 1.1rem;
-  line-height: 1.8;
-  color: #444;
+/* A small diamond between the names */
+.credits li + li::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin: 0 0.8em;
+  background: var(--accent);
+  transform: rotate(45deg);
+  vertical-align: middle;
 }
 
-#replayBtn {
-  background: transparent;
-  color: #111;
-  border: 2px solid #111;
-  padding: 14px 40px;
-  font-size: 1rem;
-  letter-spacing: 0.2em;
-  cursor: pointer;
-  transition: all 0.25s ease;
+.credits a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 0.25em;
 }
 
-#replayBtn:hover {
-  background: #111;
-  color: #eaf6ff;
-  transform: translateY(-2px);
+.credits a:hover,
+.credits a:focus-visible {
+  color: var(--accent);
+  text-decoration-color: currentColor;
 }
 
-#replayBtn:active {
-  transform: translateY(0);
+@media (max-width: 560px) {
+  .credits ul {
+    flex-direction: column;
+  }
+
+  .credits li + li::before {
+    display: none;
+  }
+
+  .credits a {
+    display: inline-block;
+    padding: 0.2em 0.6em; /* easier to tap */
+  }
+}
+
+#endScreen::before,
+#endScreen .card {
+  animation: appear 2s ease both;
+}
+
+#endScreen .card {
+  animation-delay: 0.8s;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen,
+  .screen::before,
+  .screen * {
+    animation: none !important;
+  }
 }

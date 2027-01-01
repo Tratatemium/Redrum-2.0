@@ -16,7 +16,7 @@ const MARGIN = 0.15;
  *
  * Every light costs time on every pixel, even through walls. So only the
  * player's room is lit, plus the rooms right behind its open doors. Lights
- * fade, because they shine through walls and would visibly pop.
+ * fade, because they shine through the doorway and would visibly pop.
  */
 export class RoomManager {
   active: Room;

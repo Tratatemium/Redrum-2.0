@@ -13,23 +13,69 @@
     <canvas id="game"></canvas>
     <button id="displayBtn" class="hidden">Full screen</button>
 
-    <div id="startScreen">
-      <div class="start-card">
-        <h1>REDRUM</h1>
-        <p class="start-subtitle">Escape from Overlook Hotel</p>
-        <button id="startBtn">START</button>
+    <!-- The same card three times: at night, while loading, and frozen over.
+         tools/cards.mjs draws the loading card once more, for headsets. -->
+    <div id="startScreen" class="screen">
+      <div class="card">
+        <h1 class="title" aria-label="Redrum">RED<span class="mirrored">R</span>UM</h1>
+        <p class="subtitle">Escape from Overlook Hotel</p>
+        <div class="rule"></div>
+
+        <div class="card-start">
+          <button id="startBtn" class="card-button">START</button>
+          <p class="controls for-mouse">
+            <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk &nbsp;
+            <b>drag</b> look &nbsp; <b>click</b> use
+          </p>
+          <p class="controls for-touch">
+            <b>hold</b> walk &nbsp; <b>drag</b> look &nbsp; <b>tap</b> use
+          </p>
+          <p class="controls for-vr">
+            <b>left stick</b> walk &nbsp; <b>trigger</b> use
+          </p>
+        </div>
+
+        <div class="card-loading" role="status">
+          <div id="loadingWindows" class="windows" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <p>Preparing your room</p>
+        </div>
       </div>
     </div>
 
-    <div id="endScreen" class="hidden">
-      <div class="end-card">
-        <h1>YOU ESCAPED</h1>
-        <p>
+    <div id="endScreen" class="screen frosted hidden">
+      <div class="card">
+        <p class="title small" aria-label="Redrum">
+          RED<span class="mirrored">R</span>UM
+        </p>
+        <h1 class="ending">You escaped</h1>
+        <div class="rule"></div>
+        <p class="epilogue">
           The maze is behind you.<br />
           The cold no longer follows.
         </p>
-
-        <button id="replayBtn">REPLAY</button>
+        <button id="replayBtn" class="card-button">REPLAY</button>
+        <div class="credits">
+          <p>Created by</p>
+          <ul>
+            <li>
+              <a href="https://github.com/bohlini" target="_blank" rel="noopener"
+                >Julia Bohlin</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/Tratatemium" target="_blank" rel="noopener"
+                >Vladislav Zhuravskii</a
+              >
+            </li>
+            <li>
+              <a href="https://github.com/vickhoff" target="_blank" rel="noopener"
+                >David Vickhoff</a
+              >
+            </li>
+          </ul>
+        </div>
       </div>
     </div>
   </body>
